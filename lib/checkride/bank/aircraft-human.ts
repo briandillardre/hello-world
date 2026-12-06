@@ -1077,7 +1077,7 @@ const systems: Question[] = [
     setup: 'In cruise the oil pressure has dropped to the bottom of the green and the oil temperature is climbing.',
     q: 'What could it be, and what do you do?',
     answer:
-      "Oil lubricates, cools, seals and cleans the engine. Low pressure together with rising temperature is two gauges agreeing, so I believe it: probably oil loss from a leak or low quantity, and the engine may fail. I reduce power to what I need, head for the nearest suitable airport, tell ATC, and plan for a forced landing the whole way, picking fields as I go. Low pressure with a normal temperature might be a gauge or sender problem, but I'd still treat it as real until I'm on the ground. The POH's abnormal procedures and the AFH's table of abnormal engine indications are where the specific actions come from.",
+      "Oil lubricates, cools, seals and cleans the engine. Low pressure together with rising temperature is two gauges agreeing, so I believe it: probably oil loss from a leak or low quantity, and the engine may fail. I reduce power to what I need, head for the nearest suitable airport, tell ATC, and plan for a forced landing the whole way, picking fields as I go. Low pressure with a normal temperature might be a gauge or sender problem, but I'd still treat it as real until I'm on the ground. The specific actions come from the POH's abnormal and emergency procedures.",
     keyPoints: [
       'Oil lubricates, cools, seals and cleans',
       'Low pressure plus rising temperature: believe it, likely oil loss',
@@ -1167,7 +1167,7 @@ const systems: Question[] = [
       'The airspeed at zero and the altimeter working',
     ],
     answer: 0,
-    why: 'Trapped static pressure freezes the altimeter at the blockage altitude and the VSI reads zero. Below the blockage altitude the trapped static pressure is lower than the real outside pressure, so the airspeed reads high; above it, airspeed reads low. That low reading in a climb is the dangerous one.',
+    why: 'Trapped static pressure freezes the altimeter at the blockage altitude and the VSI reads zero. Below the blockage altitude the trapped static pressure is lower than the real outside pressure, so the airspeed reads high; above it, airspeed reads low. Descending to land, the high reading is the trap: the airplane is slower than the indicator shows.',
     refs: [INSTRUMENTS],
   },
   {
@@ -1248,7 +1248,7 @@ const systems: Question[] = [
       'Shows no movement until wings level',
     ],
     answer: 0,
-    why: 'Northerly turning error comes from magnetic dip. Turning from north, the compass first swings the wrong way and lags, so you roll out before the compass shows your heading (undershoot north). Turning from south it leads, so you roll out after it passes (overshoot south).',
+    why: 'Northerly turning error comes from magnetic dip. Near north the compass lags: starting a turn from north it first swings the wrong way, and when turning to north you roll out before it reaches north (undershoot north). Near south it leads: when turning to south you let it pass south before rolling out (overshoot south). The PHAK rule of thumb for the amount is 15° plus half the latitude.',
     refs: [INSTRUMENTS],
   },
   {
@@ -1687,12 +1687,12 @@ const human: Question[] = [
     setup: 'In turbulence at 4,500 feet your anxious passenger is breathing fast. She says her fingers are tingling and she feels lightheaded.',
     q: "What's happening, and what do you do?",
     answer:
-      "Most likely hyperventilation: breathing too fast and too deep blows off carbon dioxide, which causes lightheadedness, tingling, coolness, and if it goes on, muscle spasms and even unconsciousness. At 4,500 feet with no oxygen involved, hypoxia is unlikely. I talk to her calmly and get her to slow her breathing; talking aloud helps, and so does breathing into a paper bag. The AIM says the symptoms usually subside within a few minutes once breathing is under control. I'd also fly smoothly, find calmer air if I can, and land if she doesn't settle. If we were on oxygen, I'd first make sure the oxygen system is working and set to deliver the most it can, because the early symptoms of hypoxia and hyperventilation look alike.",
+      "Most likely hyperventilation: breathing too fast and too deep blows off carbon dioxide, which causes lightheadedness, tingling, coolness, and if it goes on, muscle spasms and even unconsciousness. At 4,500 feet with no oxygen involved, hypoxia is unlikely. I talk to her calmly and get her to slow her breathing; talking aloud helps, and so does breathing into a paper bag. The AIM says the symptoms usually subside within a few minutes once breathing is under control. I'd also fly smoothly, find calmer air if I can, and land if she doesn't settle. If we were on oxygen, the AIM says to set the regulator to 100 percent first and check that the system is working before worrying about the breathing, because the early symptoms of hypoxia and hyperventilation look alike and both can happen at once.",
     keyPoints: [
       'Hyperventilation: too much CO2 blown off',
       'Symptoms: lightheaded, tingling, cool, possibly spasms',
       'Fix: slow the breathing, talk, paper bag; subsides in minutes',
-      'Rules out hypoxia; on oxygen, check the system first',
+      'Rules out hypoxia; on oxygen: 100 percent first, then check the system',
     ],
     refs: [aim('8-1-3'), AEROMED],
   },
@@ -2094,7 +2094,7 @@ const human: Question[] = [
       'You may fly if you notify your AME within 30 days',
     ],
     answer: 0,
-    why: "61.53(a) prohibits acting as PIC or required crewmember while you know or have reason to know of a medical condition, or are taking medication or treatment for one, that would make you unable to meet the standards for your medical certificate. A pilot flying under BasicMed with a driver's license falls under 61.53(b) and (c): no flying while you know of a condition that would make you unable to fly safely.",
+    why: "61.53(a) prohibits acting as PIC or required crewmember while you know or have reason to know of a medical condition, or are taking medication or treatment for one, that would make you unable to meet the standards for your medical certificate. A pilot flying under BasicMed (or as a sport pilot) on a U.S. driver's license is sent by 61.53(c)(2) to 61.53(b): no acting as PIC while you know or have reason to know of a condition that would make you unable to operate the aircraft safely.",
     refs: [cfr('61.53')],
   },
   {
@@ -2301,7 +2301,7 @@ const human: Question[] = [
     kind: 'oral',
     codes: ['PA.I.H.S1', 'PA.I.H.K1', 'PA.I.H.K1a', 'PA.I.H.K1b', 'PA.I.H.K1d', 'PA.I.H.K1f'],
     level: 3,
-    q: "I'll give you symptoms; give me the cause and the fix. One: tingling fingers and lightheadedness at 3,000 feet during a tense moment. Two: headache and drowsiness with the cabin heat on. Three: euphoria and bluish fingernails at 14,000 feet without oxygen. Four: a strong feeling of being banked after rolling out of a long turn in haze.",
+    q: "I'll give you symptoms; give me the cause and the fix. One: tingling fingers and lightheadedness at 3,000 feet during a tense moment. Two: headache and drowsiness with the cabin heat on. Three: euphoria and bluish fingernails at 15,500 feet without oxygen. Four: a strong feeling of being banked after rolling out of a long turn in haze.",
     answer:
       "One is hyperventilation: slow the breathing, talk, breathe into a bag. Two is carbon monoxide: heat off, fresh air in, land and get checked. Three is hypoxia: oxygen, or descend now. Four is the leans: believe the attitude indicator and the outside horizon, not the feeling, and keep my head still until it passes.",
     keyPoints: [
@@ -2400,7 +2400,7 @@ const night: Question[] = [
       'One hour of night flight with an instructor',
     ],
     answer: 0,
-    why: "61.57(b): three takeoffs and three landings to a full stop during the period from 1 hour after sunset to 1 hour before sunrise, within the preceding 90 days, as sole manipulator of the controls, in the same category, class and type if a type rating is required. Touch-and-goes don't count for night, and 'after sunset' alone is the wrong window.",
+    why: "61.57(b): three takeoffs and three landings to a full stop during the period from 1 hour after sunset to 1 hour before sunrise, within the preceding 90 days, as sole manipulator of the controls, in an aircraft of the same category, class and type (if a class or type rating is required). Touch-and-goes don't count for night, and 'after sunset' alone is the wrong window.",
     refs: [cfr('61.57(b)')],
   },
   {
