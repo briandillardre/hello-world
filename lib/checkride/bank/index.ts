@@ -6,5 +6,7 @@ import { aircraftHuman } from './aircraft-human'
 import { groundOps } from './ground-ops'
 import { airwork } from './airwork'
 import { student } from './student'
+import { debriefs } from './debriefs'
+import { mockOrals } from './mock-orals'
 
-export const BANKS: Bank[] = [student, regs, weatherXc, aircraftHuman, groundOps, airwork]
+export const BANKS: Bank[] = [student, regs, weatherXc, aircraftHuman, groundOps, airwork, debriefs, mockOrals]
