@@ -58,8 +58,10 @@ export function CheckrideApp() {
     setReady(true)
     const sync = () => { setRoute(readHash() || 'today'); setToday(localYmd()) }
     sync()
-    window.addEventListener('hashchange', sync)
-    return () => window.removeEventListener('hashchange', sync)
+    // A link followed mid-session (an ACS chip on a question) ends the session — every answer is already saved.
+    const onHash = () => { setSession(null); sync() }
+    window.addEventListener('hashchange', onHash)
+    return () => window.removeEventListener('hashchange', onHash)
   }, [])
 
   const update = useCallback((fn: (p: Progress) => Progress) => {
