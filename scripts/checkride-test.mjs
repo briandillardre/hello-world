@@ -176,6 +176,9 @@ const fl = (d, w) => ({ at: now - d * DAY, within: w })
 ok(E.flightStatus([], now) === 'new' && E.flightStatus([fl(1, false)], now) === 'learning', 'flight: new, learning')
 ok(E.flightStatus([fl(1, true)], now) === 'solid', 'one clean flight: solid')
 ok(E.flightStatus([fl(1, true), fl(5, true)], now) === 'mastered', 'two clean in 30 days: mastered')
+ok(E.flightStatus([fl(1, true), { at: now - DAY + 60_000, within: true }], now) === 'solid', 'the same flight saved twice is not two flights')
+const early = E.grade(E.grade(undefined, 1, now), 1, now + 120_000)
+ok(early.box === 1 && !E.isMastered(E.grade(early, 1, now + 240_000)), 'passes before the question is due keep its box: no mastery in one sitting')
 ok(E.flightStatus([fl(1, false), fl(5, true), fl(9, true)], now) === 'solid', 'latest one slipped: not mastered')
 ok(E.flightStatus([fl(1, true), fl(45, true)], now) === 'solid', 'a clean flight 45 days ago does not count')
 
@@ -193,6 +196,13 @@ if (allQ.length >= 20) {
   ok(s2[0].id === s1[0].id, 'a due review comes first')
   const scoped = E.nextSession(B.BANKS, p0, now, { scope: 'PA.I.C', size: 40 })
   ok(scoped.length > 0 && scoped.every((q) => q.codes.some((c) => c.startsWith('PA.I.C'))), 'scope keeps one task')
+  // Every element row with questions opens a non-empty set (task- and parent-coded questions count for it).
+  const byElQ = E.questionsByElement(allQ)
+  const emptyRows = [...byElQ.keys()].filter((code) => A.element(code) && E.nextSession(B.BANKS, p0, now, { scope: code, size: 5 }).length === 0)
+  ok(emptyRows.length === 0, 'every element with questions opens a quiz; empty: ' + emptyRows.slice(0, 5).join(', '))
+  const m1 = E.nextSession(B.BANKS, p0, now, { mode: 'mock', size: 14 }).map((q) => q.id).join()
+  const m2 = E.nextSession(B.BANKS, p0, now + 30 * 60_000, { mode: 'mock', size: 14 }).map((q) => q.id).join()
+  ok(m1 !== m2, 'a mock re-run half an hour later asks a different set')
   const rd = E.readiness(B.BANKS, p0, now, P.PAPERWORK.map((x) => x.key))
   ok(rd.overall === 0 && !rd.top.reached && rd.top.oralElements.total === oralEls.length, 'empty progress: 0 ready, top bar counts every oral element')
   // Master everything → top bar reached.
@@ -229,6 +239,7 @@ ok(new Set(plan.flatMap((d) => d.items.map((i) => i.key))).size === plan.flatMap
 ok(PL.buildPlan('2026-12-06', '2026-12-01', null).length === 0 && PL.buildPlan('2026-12-06', null, null).length === 0 && PL.buildPlan('2026-12-06', '2027-12-06', null).length === 0, 'no plan for a past, missing or far date')
 ok(PL.buildPlan('2026-12-06', '2026-12-16', null).length === 10, 'a 10-day plan still builds')
 const st = PL.planStatus(plan, '2026-12-10')
+ok(PL.planStatus(plan, '2026-12-28')?.day?.dayNum === 23 && PL.planStatus(plan, '2026-12-28').day.date === '2026-12-28', 'a plan laid out Dec 6 reads day 23 on Dec 28 (it does not restart)')
 ok(st.day?.dayNum === 5 && st.daysLeft === 26, 'status: day 5, 26 days to go')
 
 console.log(`checkride: ${pass} passed, ${fail} failed`)

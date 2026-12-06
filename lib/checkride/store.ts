@@ -7,6 +7,8 @@ import { cleanProgress, emptyProgress } from './engine'
 import type { Progress } from './types'
 
 const KEY = 'ht-checkride-v1'
+/** The storage key — other tabs listen for it to stay in step. */
+export const STORE_KEY = KEY
 
 export function loadProgress(): Progress {
   try {

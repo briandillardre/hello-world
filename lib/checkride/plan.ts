@@ -143,7 +143,7 @@ export function buildPlan(today: string, checkrideOn: string | null | undefined,
         const block = spread(flightBlocks, p3, i)
         items.push({ kind: 'study', key: `${date}:study`, title: 'Correlate', tasks: block, detail: 'Knowledge and risk for these maneuvers, then chair-fly each drill with the callouts.', minutes: 40 })
       } else {
-        items.push({ kind: 'mock', key: `${date}:mock`, title: 'Mock oral', detail: 'A full examiner-style oral in the app, out loud, timed. Then the weak-spots set it builds.', minutes: 60 })
+        items.push({ kind: 'mock', key: `${date}:mock`, title: 'Mock oral', detail: 'An examiner-style oral in the app (14 questions), out loud. Time yourself, then run Weak spots.', minutes: 60 })
       }
       if (fd.includes(i)) {
         const idx = fd.indexOf(i)
@@ -151,7 +151,7 @@ export function buildPlan(today: string, checkrideOn: string | null | undefined,
         items.push({ kind: 'flight', key: `${date}:flight:${f.key}`, title: `Fly: ${f.title}`, detail: f.detail + ' Log each maneuver in the app afterwards.', tasks: f.tasks, minutes: f.key === 'mock' ? 240 : 150 })
       }
       if (i > 0 && i % 7 === 6 && phase < 4) {
-        items.push({ kind: 'mock', key: `${date}:weekly-mock`, title: 'Weekly mock oral', detail: 'Fifteen examiner-style questions across everything so far.', minutes: 40 })
+        items.push({ kind: 'mock', key: `${date}:weekly-mock`, title: 'Weekly mock oral', detail: 'Fourteen examiner-style questions: one per oral task, then four flight scenarios.', minutes: 40 })
       }
     }
     days.push({ date, dayNum: i + 1, phase, items })

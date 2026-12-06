@@ -27,10 +27,15 @@ export const GATE_STYLE: Record<GateKind, { tag: string; cls: string; word: stri
 
 const CORE = ['student', 'first-solo', 'solo-xc', 'private-asel', 'instrument-airplane', 'commercial-asel', 'atp-airplane']
 
-export function gateKey(nodeId: string, i: number) { return `gate-${nodeId}-${i}` }
+/** A gate's tick is keyed by its words (a short hash), so reordering a node's gates never moves a tick. */
+export function gateKey(nodeId: string, g: { text: string }) {
+  let h = 5381
+  for (let i = 0; i < g.text.length; i++) h = ((h * 33) ^ g.text.charCodeAt(i)) >>> 0
+  return `gate-${nodeId}-${h.toString(36)}`
+}
 
 export function nodeProgress(n: RoadNode, p: Progress): number {
-  return n.gates.length ? n.gates.filter((_, i) => p.checks[gateKey(n.id, i)]).length / n.gates.length : 0
+  return n.gates.length ? n.gates.filter((g) => p.checks[gateKey(n.id, g)]).length / n.gates.length : 0
 }
 
 function NodeTile({ n, p, onOpen, here }: { n: RoadNode; p: Progress; onOpen: (id: string) => void; here: boolean }) {
@@ -127,7 +132,7 @@ export function NodeDetail({ n, p, qCount, onToggle, onHere, onQuiz, onStudyPriv
       </div>
       <ol className="space-y-2">
         {n.gates.map((g, i) => {
-          const k = gateKey(n.id, i)
+          const k = gateKey(n.id, g)
           const on = !!p.checks[k]
           const st = GATE_STYLE[g.kind]
           return (

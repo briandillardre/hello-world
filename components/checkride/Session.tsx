@@ -37,6 +37,7 @@ export function Session({ title, questions, onGrade, onDone }: {
     setResults((r) => [...r, { q, s: score }])
     setI((x) => x + 1)
     setRevealed(false); setChosen(null); setTicks(new Set())
+    window.scrollTo({ top: 0 })
   }
 
   if (questions.length === 0) {
@@ -79,7 +80,7 @@ export function Session({ title, questions, onGrade, onDone }: {
         <span className="font-mono text-[12px] text-slate-400">{i + 1}/{questions.length}</span>
       </div>
 
-      <div className="rounded-2xl border border-slate-800 bg-slate-900 p-4 space-y-3">
+      <div key={q.id} className="rounded-2xl border border-slate-800 bg-slate-900 p-4 space-y-3">
         <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono uppercase tracking-[0.12em]">
           <span className="text-fuchsia-300">{task ? `${task.code} · ${task.title}` : q.codes[0].replace('RM.', 'Roadmap · ')}</span>
           <span className={q.level === 3 ? 'text-amber-300' : 'text-slate-500'}>· {LEVEL_WORDS[q.level]}</span>

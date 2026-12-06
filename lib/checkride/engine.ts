@@ -30,7 +30,10 @@ export function emptyProgress(): Progress {
 export function grade(rec: QRecord | undefined, score: number, now: number): QRecord {
   const s = Math.max(0, Math.min(1, Number.isFinite(score) ? score : 0))
   const box0 = rec?.box ?? 0
-  const box = s >= PASS ? Math.min(INTERVAL_DAYS.length - 1, box0 + 1) : s >= 0.5 ? Math.max(1, box0) : 0
+  // A pass before the question is due (a mock or weak-spots set) proves nothing new: it keeps its box,
+  // so mastery really takes passes on separate days (day 0, then ≥ 1 day, then ≥ 3 more).
+  const early = !!rec && now < rec.due
+  const box = s >= PASS ? (early ? Math.max(1, box0) : Math.min(INTERVAL_DAYS.length - 1, box0 + 1)) : s >= 0.5 ? Math.max(1, box0) : 0
   // A partial answer holds its box but comes back tomorrow; a miss comes back in ten minutes.
   const due = s >= PASS ? now + INTERVAL_DAYS[box] * DAY : s >= 0.5 ? now + DAY : now + RELEARN_MS
   const hist = [{ s, at: now }, ...(rec?.hist ?? [])].slice(0, 8)
@@ -69,7 +72,9 @@ export function questionsByElement(questions: Question[]): Map<string, Question[
 export function flightStatus(records: FlightRecord[] | undefined, now: number): Status {
   const recent = (records ?? []).filter((r) => now - r.at <= FLIGHT_WINDOW_DAYS * DAY).sort((a, b) => b.at - a.at)
   if (!records?.length) return 'new'
-  if (recent.length >= 2 && recent[0].within && recent.filter((r) => r.within).length >= 2) return 'mastered'
+  // Two clean flights means two different days — saving the same flight twice is not two flights.
+  const cleanDays = new Set(recent.filter((r) => r.within).map((r) => Math.floor(r.at / DAY)))
+  if (recent[0]?.within && cleanDays.size >= 2) return 'mastered'
   if (recent.some((r) => r.within)) return 'solid'
   return 'learning'
 }
@@ -178,7 +183,8 @@ export interface SessionOpts {
 
 function inScope(q: Question, scope?: string): boolean {
   if (!scope) return true
-  return q.codes.some((c) => c === scope || c.startsWith(scope + '.'))
+  // A task or parent-element code proves the elements under it, so an element scope takes those too.
+  return q.codes.some((c) => c === scope || c.startsWith(scope + '.') || coveredBy(c).includes(scope))
 }
 
 function taskOrder(q: Question): number {
@@ -194,7 +200,8 @@ function rng(seed: number) {
 export function nextSession(bank: Bank[], p: Progress, now: number, opts: SessionOpts = {}): Question[] {
   const size = Math.max(1, Math.min(40, opts.size ?? 12))
   const all = bank.flatMap((b) => b.questions).filter((q) => inScope(q, opts.scope))
-  const rand = rng(opts.seed ?? Math.floor(now / DAY))
+  // A mock re-run the same evening asks a different set; study order stays stable through the day.
+  const rand = rng(opts.seed ?? (opts.mode === 'mock' ? Math.floor(now / 1000) : Math.floor(now / DAY)))
 
   if (opts.mode === 'mock') {
     // One question per oral task in order, weakest first within each task, then
@@ -312,5 +319,6 @@ export function cleanProgress(input: unknown): Progress {
     for (const [k, v] of Object.entries(o.checks as Record<string, unknown>)) if (/^[a-z0-9:-]{1,80}$/.test(k) && v === true) p.checks[k] = true
   }
   if (typeof o.checkrideOn === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(o.checkrideOn)) p.checkrideOn = o.checkrideOn
+  if (typeof o.planFrom === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(o.planFrom)) p.planFrom = o.planFrom
   return p
 }
