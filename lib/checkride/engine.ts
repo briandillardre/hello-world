@@ -30,7 +30,10 @@ export function emptyProgress(): Progress {
 export function grade(rec: QRecord | undefined, score: number, now: number): QRecord {
   const s = Math.max(0, Math.min(1, Number.isFinite(score) ? score : 0))
   const box0 = rec?.box ?? 0
-  const box = s >= PASS ? Math.min(INTERVAL_DAYS.length - 1, box0 + 1) : s >= 0.5 ? Math.max(1, box0) : 0
+  // A pass before the question is due (a mock or weak-spots set) proves nothing new: it keeps its box,
+  // so mastery really takes passes on separate days (day 0, then ≥ 1 day, then ≥ 3 more).
+  const early = !!rec && now < rec.due
+  const box = s >= PASS ? (early ? Math.max(1, box0) : Math.min(INTERVAL_DAYS.length - 1, box0 + 1)) : s >= 0.5 ? Math.max(1, box0) : 0
   // A partial answer holds its box but comes back tomorrow; a miss comes back in ten minutes.
   const due = s >= PASS ? now + INTERVAL_DAYS[box] * DAY : s >= 0.5 ? now + DAY : now + RELEARN_MS
   const hist = [{ s, at: now }, ...(rec?.hist ?? [])].slice(0, 8)
@@ -69,7 +72,9 @@ export function questionsByElement(questions: Question[]): Map<string, Question[
 export function flightStatus(records: FlightRecord[] | undefined, now: number): Status {
   const recent = (records ?? []).filter((r) => now - r.at <= FLIGHT_WINDOW_DAYS * DAY).sort((a, b) => b.at - a.at)
   if (!records?.length) return 'new'
-  if (recent.length >= 2 && recent[0].within && recent.filter((r) => r.within).length >= 2) return 'mastered'
+  // Two clean flights means two different days — saving the same flight twice is not two flights.
+  const cleanDays = new Set(recent.filter((r) => r.within).map((r) => Math.floor(r.at / DAY)))
+  if (recent[0]?.within && cleanDays.size >= 2) return 'mastered'
   if (recent.some((r) => r.within)) return 'solid'
   return 'learning'
 }

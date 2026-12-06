@@ -121,7 +121,7 @@ export function CheckrideApp() {
   } else if (tab === 'roadmap') {
     body = (
       <>
-        <SectionTitle eyebrow="The whole path" title="Every certificate, rating and endorsement" sub="Tap any step for its gates: age, medical, hours, training, endorsements, the knowledge test and the checkride, each with the rule that sets it. Tick what you’ve cleared." />
+        <SectionTitle eyebrow="The whole path" title="Every airplane certificate, rating and endorsement" sub="Tap any step for its gates: age, medical, hours, training, endorsements, the knowledge test and the checkride, each with the rule that sets it. Tick what you’ve cleared." />
         <RoadmapView p={p} onOpen={(id) => go(`node-${id}`)} />
       </>
     )
@@ -300,7 +300,7 @@ function TodayView({ p, rd, plan, today, c, onDate, onToggle, onStudy, onReview,
       </section>
 
       <section>
-        <SectionTitle eyebrow="The bar" title="Top 1%" sub="Not a score: four things a top applicant has done. Mastered means answered to the standard on three separate days with no miss between. Flown to standard means within the ACS on two recent flights." />
+        <SectionTitle eyebrow="The bar" title="Top 1%" sub="Not a score: four things a top applicant has done. Mastered means answered to the standard on three separate days with no miss between. Flown to standard means logged within the ACS on two different days in the last 30." />
         <Card>
           <div className="space-y-3">
             {bars.map((b) => (
@@ -353,7 +353,7 @@ function PlanView({ plan, today, p, onDate, onToggle, onTask }: {
   if (!p.checkrideOn || plan.length === 0) {
     return (
       <div className="space-y-4">
-        <SectionTitle eyebrow="The month" title="Your plan to the checkride" sub="Four phases: foundations, build, correlate, polish. Study every day, fly about twice a week, a full mock checkride at the two-thirds mark, paperwork closed before the last week." />
+        <SectionTitle eyebrow="The month" title="Your plan to the checkride" sub="Four phases: foundations, build, correlate, polish. Study every day, fly about twice a week, a full mock checkride at about 70%, endorsements and IACRA right after it, the airplane’s logbooks two days out." />
         <Card><DateSetter value={p.checkrideOn} today={today} onDate={onDate} /></Card>
       </div>
     )

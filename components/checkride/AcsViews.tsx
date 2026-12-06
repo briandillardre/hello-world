@@ -234,7 +234,7 @@ function FlightLog({ code, task, records, onLog }: { code: string; task: AcsTask
           <p className="text-[12px] font-mono uppercase tracking-[0.12em] text-slate-400">Your flights on this task</p>
           <span className={`text-[12px] ${STATUS_STYLE[status].text}`}>{STATUS_STYLE[status].label}</span>
         </div>
-        <p className="text-[12.5px] text-slate-400 mb-2">Ready means flown within the standard on two flights in the last 30 days, the newest one included. Let your instructor call it.</p>
+        <p className="text-[12.5px] text-slate-400 mb-2">Ready means flown within the standard on two different days in the last 30, the newest flight included. Let your instructor call it.</p>
         <div className="grid grid-cols-2 gap-2">
           <button type="button" aria-pressed={within === true} onClick={() => setWithin(true)} className={`rounded-xl border px-3 py-2.5 min-h-[44px] text-[14px] ${within === true ? 'border-emerald-500 bg-emerald-950/50 text-emerald-100' : 'border-slate-700 text-slate-300'}`}>Within standards</button>
           <button type="button" aria-pressed={within === false} onClick={() => setWithin(false)} className={`rounded-xl border px-3 py-2.5 min-h-[44px] text-[14px] ${within === false ? 'border-rose-500 bg-rose-950/40 text-rose-100' : 'border-slate-700 text-slate-300'}`}>Not yet</button>
