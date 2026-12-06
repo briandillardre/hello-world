@@ -191,6 +191,8 @@ if (allQ.length >= 20) {
   ok(firstTask === 'PA.I.A', 'new learner starts at Pilot Qualifications, got ' + firstTask)
   const mock = E.nextSession(B.BANKS, p0, now, { mode: 'mock', size: 14 })
   ok(mock.length >= 8 && A.taskOf(mock[0].codes[0]).code === 'PA.I.A', 'mock oral walks Area I in order')
+  const full = E.nextSession(B.BANKS, p0, now, { mode: 'mock', size: 40 })
+  ok(full.length === 40 && new Set(full.map((q) => q.id)).size === 40 && full.slice(-8).every((q) => q.codes.some((c) => A.taskOf(c) && A.taskOf(c).area !== 'I')), 'full oral: 40 distinct questions, Area I first, flight scenarios last')
   const p1 = E.emptyProgress()
   p1.q[s1[0].id] = { box: 1, due: now - 1000, hist: [{ s: 1, at: now - DAY }] }
   const s2 = E.nextSession(B.BANKS, p1, now, { size: 5 })

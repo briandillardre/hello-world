@@ -264,7 +264,7 @@ export function CheckrideApp() {
           <span aria-hidden className="grid h-8 w-8 place-items-center rounded-lg bg-gradient-to-br from-sky-400 to-fuchsia-500 font-black text-slate-950">✈</span>
           <div className="min-w-0 flex-1 leading-tight">
             <p className="font-bold text-slate-50">Checkride Ready</p>
-            <p className="font-mono text-[10.5px] uppercase tracking-[0.14em] text-slate-400">Private Pilot · ASEL · {ACS_EDITION}</p>
+            <p className="font-mono text-[10.5px] uppercase tracking-[0.14em] text-slate-400">Private Pilot · ASEL · ACS {ACS_EDITION.replace(/^FAA-S-ACS-/, "")}</p>
           </div>
           {ready && <span className="font-mono text-[12px] text-slate-300">{Math.round(rd.overall * 100)}% ready</span>}
         </div>
