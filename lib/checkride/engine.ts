@@ -183,7 +183,8 @@ export interface SessionOpts {
 
 function inScope(q: Question, scope?: string): boolean {
   if (!scope) return true
-  return q.codes.some((c) => c === scope || c.startsWith(scope + '.'))
+  // A task or parent-element code proves the elements under it, so an element scope takes those too.
+  return q.codes.some((c) => c === scope || c.startsWith(scope + '.') || coveredBy(c).includes(scope))
 }
 
 function taskOrder(q: Question): number {
@@ -199,7 +200,8 @@ function rng(seed: number) {
 export function nextSession(bank: Bank[], p: Progress, now: number, opts: SessionOpts = {}): Question[] {
   const size = Math.max(1, Math.min(40, opts.size ?? 12))
   const all = bank.flatMap((b) => b.questions).filter((q) => inScope(q, opts.scope))
-  const rand = rng(opts.seed ?? Math.floor(now / DAY))
+  // A mock re-run the same evening asks a different set; study order stays stable through the day.
+  const rand = rng(opts.seed ?? (opts.mode === 'mock' ? Math.floor(now / 1000) : Math.floor(now / DAY)))
 
   if (opts.mode === 'mock') {
     // One question per oral task in order, weakest first within each task, then
@@ -317,5 +319,6 @@ export function cleanProgress(input: unknown): Progress {
     for (const [k, v] of Object.entries(o.checks as Record<string, unknown>)) if (/^[a-z0-9:-]{1,80}$/.test(k) && v === true) p.checks[k] = true
   }
   if (typeof o.checkrideOn === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(o.checkrideOn)) p.checkrideOn = o.checkrideOn
+  if (typeof o.planFrom === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(o.planFrom)) p.planFrom = o.planFrom
   return p
 }

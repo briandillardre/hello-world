@@ -224,7 +224,7 @@ function FlightLog({ code, task, records, onLog }: { code: string; task: AcsTask
   const standards = standardsOf(task)
   function save() {
     if (within === null) return
-    onLog(code, { at: Date.now(), within, ...(slipped.size ? { slipped: Array.from(slipped) } : {}), ...(note.trim() ? { note: note.trim().slice(0, 280) } : {}) })
+    onLog(code, { at: Date.now(), within, ...(!within && slipped.size ? { slipped: Array.from(slipped) } : {}), ...(note.trim() ? { note: note.trim().slice(0, 280) } : {}) })
     setWithin(null); setSlipped(new Set()); setNote('')
   }
   return (

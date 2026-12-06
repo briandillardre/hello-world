@@ -168,6 +168,8 @@ export interface Progress {
   checks: Record<string, boolean>
   /** Optional checkride date (YYYY-MM-DD) to pace the plan. */
   checkrideOn?: string | null
+  /** The day the plan was laid out (YYYY-MM-DD) — set with the date, so day 1 stays day 1. */
+  planFrom?: string | null
 }
 
 export interface QRecord {

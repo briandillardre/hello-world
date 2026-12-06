@@ -5,7 +5,7 @@
  * dots, and citation chips that open the live regulation text. Plain Tailwind
  * palette only (no HammerTrack theme tokens) so the module lifts into its own app.
  */
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { hasLiveText, refLabel, refUrl } from '@/lib/checkride/refs'
 import { liveSection, type LiveText } from '@/lib/checkride/live'
 import type { Ref } from '@/lib/checkride/types'
@@ -51,34 +51,46 @@ export function RefChip({ r }: { r: Ref }) {
   const [open, setOpen] = useState(false)
   const [text, setText] = useState<LiveText | null>(null)
   const [err, setErr] = useState<string | null>(null)
+  const box = useRef<HTMLSpanElement>(null)
+  // The paragraph the citation points at, e.g. '(c)' of 61.56(c): the box opens scrolled to it.
+  const para = (r.k === 'cfr' || r.k === 'ntsb') ? /^\d+\.\d+(\([a-z0-9]+\))/i.exec(r.s)?.[1] ?? null : null
+  const target = text && para ? text.paragraphs.findIndex((x) => x.startsWith(para)) : -1
+  useEffect(() => {
+    if (!open || target < 0 || !box.current) return
+    const el = box.current.querySelector<HTMLElement>(`[data-i="${target}"]`)
+    if (el) box.current.scrollTop = el.offsetTop - box.current.offsetTop - 8
+  }, [open, target])
   function toggle() {
     const next = !open
     setOpen(next)
-    if (next && !text && r.k === 'cfr') liveSection(r.s, 14).then(setText, () => setErr('eCFR didn’t answer — open the link instead.'))
-    if (next && !text && r.k === 'ntsb') liveSection(r.s, 49).then(setText, () => setErr('eCFR didn’t answer — open the link instead.'))
+    if (!next || text) return
+    setErr(null)
+    if (r.k === 'cfr') liveSection(r.s, 14).then(setText, () => setErr('eCFR didn’t answer — open the link instead.'))
+    if (r.k === 'ntsb') liveSection(r.s, 49).then(setText, () => setErr('eCFR didn’t answer — open the link instead.'))
   }
   return (
     <span className="inline-flex flex-col max-w-full">
-      <span className="inline-flex items-center gap-1">
+      <span className="inline-flex items-center gap-2">
         {r.k === 'acs' && /^PA\.[IVX]+\.[A-Z]/.test(r.code) ? (
-          <a href={`#task-${r.code.split('.').slice(0, 3).join('-')}`} className="rounded-full border border-fuchsia-800 bg-fuchsia-950/50 px-2 py-0.5 text-[11.5px] font-mono text-fuchsia-300 hover:bg-fuchsia-900/50">{refLabel(r)} ›</a>
+          <a href={`#task-${r.code.split('.').slice(0, 3).join('-')}`} className="inline-flex min-h-[30px] items-center rounded-full border border-fuchsia-800 bg-fuchsia-950/50 px-2.5 py-1 text-[11.5px] font-mono text-fuchsia-300 hover:bg-fuchsia-900/50">{refLabel(r)} ›</a>
         ) : url ? (
-          <a href={url} target="_blank" rel="noreferrer" className="rounded-full border border-sky-800 bg-sky-950/60 px-2 py-0.5 text-[11.5px] font-mono text-sky-300 hover:bg-sky-900/60">{refLabel(r)} ↗</a>
+          <a href={url} target="_blank" rel="noreferrer" className="inline-flex min-h-[30px] items-center rounded-full border border-sky-800 bg-sky-950/60 px-2.5 py-1 text-[11.5px] font-mono text-sky-300 hover:bg-sky-900/60">{refLabel(r)} ↗</a>
         ) : (
-          <span className="rounded-full border border-fuchsia-800 bg-fuchsia-950/50 px-2 py-0.5 text-[11.5px] font-mono text-fuchsia-300">{refLabel(r)}</span>
+          <span className="inline-flex min-h-[30px] items-center rounded-full border border-fuchsia-800 bg-fuchsia-950/50 px-2.5 py-1 text-[11.5px] font-mono text-fuchsia-300">{refLabel(r)}</span>
         )}
-        {live && (
-          <button type="button" onClick={toggle} aria-expanded={open} className="rounded-full px-2 py-0.5 text-[11px] text-slate-400 hover:text-slate-200 min-h-[28px]">
+        {(live || open) && (
+          <button type="button" onClick={toggle} aria-expanded={open} className="rounded-full px-2.5 py-1 text-[11.5px] text-slate-400 hover:text-slate-200 min-h-[32px]">
             {open ? 'Hide' : 'Read'}
           </button>
         )}
       </span>
       {open && (
-        <span className="mt-1 block rounded-lg border border-slate-800 bg-slate-900 p-2 text-[12.5px] leading-relaxed text-slate-300 max-h-72 overflow-auto">
+        <span ref={box} className="relative mt-1 block rounded-lg border border-slate-800 bg-slate-900 p-2 text-[12.5px] leading-relaxed text-slate-300 max-h-72 overflow-auto">
           {err ? <span className="text-rose-300">{err}</span> : !text ? <span className="text-slate-500">Loading today’s text from eCFR…</span> : (
             <>
               <span className="block font-semibold text-slate-100">{text.title}</span>
-              {text.paragraphs.map((p, i) => <span key={i} className="mt-1 block">{p}</span>)}
+              {text.paragraphs.map((p, i) => <span key={i} data-i={i} className={`mt-1 block ${i === target ? 'rounded bg-sky-950/70 px-1 text-slate-100' : ''}`}>{p}</span>)}
+              {text.more && <a href={text.url} target="_blank" rel="noreferrer" className="mt-1 block text-sky-300 underline">The section continues on eCFR ↗</a>}
               <span className="mt-2 block text-[11px] text-slate-500">eCFR, current as of {text.asOf}</span>
             </>
           )}
@@ -89,7 +101,7 @@ export function RefChip({ r }: { r: Ref }) {
 }
 
 export function Refs({ refs }: { refs: Ref[] }) {
-  return <div className="flex flex-wrap gap-1.5">{refs.map((r, i) => <RefChip key={i} r={r} />)}</div>
+  return <div className="flex flex-wrap gap-1.5">{refs.map((r, i) => <RefChip key={`${i}:${JSON.stringify(r)}`} r={r} />)}</div>
 }
 
 export function Card({ children, className = '' }: { children: React.ReactNode; className?: string }) {

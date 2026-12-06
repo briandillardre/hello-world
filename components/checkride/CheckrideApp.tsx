@@ -20,7 +20,7 @@ import { counts, emptyProgress, grade, nextSession, questionsByElement, readines
 import { PAPERWORK } from '@/lib/checkride/paperwork'
 import { buildPlan, FLIGHTS, PHASES, planStatus, type PlanDay, type PlanItem } from '@/lib/checkride/plan'
 import { ROADMAP } from '@/lib/checkride/roadmap'
-import { exportProgress, importProgress, loadProgress, saveProgress } from '@/lib/checkride/store'
+import { exportProgress, importProgress, loadProgress, saveProgress, STORE_KEY } from '@/lib/checkride/store'
 import type { FlightRecord, Progress, Question } from '@/lib/checkride/types'
 import { AcsMap, codeFromHash, taskHash, TaskView } from './AcsViews'
 import { NodeDetail, RoadmapView } from './RoadmapView'
@@ -44,7 +44,11 @@ function niceDate(ymd: string, opts: Intl.DateTimeFormatOptions = { weekday: 'sh
   return new Date(`${ymd}T12:00:00`).toLocaleDateString(undefined, opts)
 }
 
-function readHash(): string { return typeof window === 'undefined' ? '' : decodeURIComponent(window.location.hash.slice(1)) }
+function readHash(): string {
+  if (typeof window === 'undefined') return ''
+  try { return decodeURIComponent(window.location.hash.slice(1)) } catch { return '' }
+}
+const dayNum = (ymd: string) => Date.parse(`${ymd}T12:00:00Z`) / 86_400_000
 
 export function CheckrideApp() {
   const [p, setP] = useState<Progress>(emptyProgress)
@@ -52,20 +56,42 @@ export function CheckrideApp() {
   const [route, setRoute] = useState('today')
   const [session, setSession] = useState<{ title: string; questions: Question[] } | null>(null)
   const [today, setToday] = useState(() => localYmd())
+  // Ticks once a minute and when the phone comes back to the page: due counts and "today" stay true overnight.
+  const [clock, setClock] = useState(() => Date.now())
+  const [saveFailed, setSaveFailed] = useState(false)
 
   useEffect(() => {
-    setP(loadProgress())
+    const loaded = loadProgress()
+    // A date set before plans remembered their first day starts its plan today.
+    if (loaded.checkrideOn && !loaded.planFrom) { loaded.planFrom = localYmd(); saveProgress(loaded) }
+    setP(loaded)
     setReady(true)
     const sync = () => { setRoute(readHash() || 'today'); setToday(localYmd()) }
     sync()
     // A link followed mid-session (an ACS chip on a question) ends the session — every answer is already saved.
-    const onHash = () => { setSession(null); sync() }
+    const onHash = () => { setSession(null); sync(); window.scrollTo({ top: 0 }) }
+    const tick = () => { setClock(Date.now()); setToday(localYmd()) }
+    const onVis = () => { if (document.visibilityState === 'visible') tick() }
+    // Another tab saved: take its copy rather than overwrite it with ours on the next answer.
+    const onStorage = (e: StorageEvent) => { if (e.key === STORE_KEY) setP(loadProgress()) }
+    const iv = window.setInterval(tick, 60_000)
     window.addEventListener('hashchange', onHash)
-    return () => window.removeEventListener('hashchange', onHash)
+    window.addEventListener('storage', onStorage)
+    document.addEventListener('visibilitychange', onVis)
+    return () => {
+      window.clearInterval(iv)
+      window.removeEventListener('hashchange', onHash)
+      window.removeEventListener('storage', onStorage)
+      document.removeEventListener('visibilitychange', onVis)
+    }
   }, [])
 
   const update = useCallback((fn: (p: Progress) => Progress) => {
-    setP((prev) => { const next = fn(prev); saveProgress(next); return next })
+    setP((prev) => {
+      const next = fn(prev)
+      if (!saveProgress(next)) queueMicrotask(() => setSaveFailed(true))
+      return next
+    })
   }, [])
 
   const go = useCallback((r: string) => {
@@ -77,9 +103,13 @@ export function CheckrideApp() {
   const now = Date.now()
   const questions = useMemo(() => BANKS.flatMap((b) => b.questions), [])
   const byEl = useMemo(() => questionsByElement(questions), [questions])
-  const rd = useMemo(() => readiness(BANKS, p, Date.now(), PAPER_KEYS), [p])
-  const plan = useMemo(() => buildPlan(today, p.checkrideOn, rd), [today, p.checkrideOn, rd])
-  const c = useMemo(() => counts(BANKS, p, Date.now()), [p])
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- clock re-runs these once a minute
+  const rd = useMemo(() => readiness(BANKS, p, Date.now(), PAPER_KEYS), [p, clock])
+  // Laid out from the day the date was set, in a fixed order: a tick stays on the item it was ticked on.
+  const plan = useMemo(() => buildPlan(p.planFrom ?? today, p.checkrideOn, null), [p.planFrom, today, p.checkrideOn])
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- clock re-runs these once a minute
+  const c = useMemo(() => counts(BANKS, p, Date.now()), [p, clock])
+  const daysToRide = p.checkrideOn ? Math.round(dayNum(p.checkrideOn) - dayNum(today)) : null
 
   function start(title: string, qs: Question[]) { setSession({ title, questions: qs }); window.scrollTo({ top: 0 }) }
   function quizScope(scope: string, title: string) { start(title, nextSession(BANKS, p, now, { scope, size: 15 })) }
@@ -98,7 +128,16 @@ export function CheckrideApp() {
     return { ...x, checks }
   })
   const onLog = (code: string, rec: FlightRecord) => update((x) => ({ ...x, flights: { ...x.flights, [code]: [rec, ...(x.flights[code] ?? [])].slice(0, 50) } }))
-  const setDate = (d: string | null) => update((x) => ({ ...x, checkrideOn: d }))
+  /** Set (or clear) the checkride date; returns why it was refused. A new date lays the plan out from today. */
+  const setDate = (d: string | null): string | null => {
+    if (d === null) { update((x) => ({ ...x, checkrideOn: null, planFrom: null })); return null }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return 'Pick a date.'
+    const n = Math.round(dayNum(d) - dayNum(today))
+    if (n < 1) return 'Pick a day after today.'
+    if (n > 120) return 'Pick a date within 120 days — the plan is built for the final stretch.'
+    update((x) => ({ ...x, checkrideOn: d, planFrom: x.checkrideOn === d && x.planFrom ? x.planFrom : today }))
+    return null
+  }
   const setHere = (id: string) => update((x) => {
     const checks = Object.fromEntries(Object.entries(x.checks).filter(([k]) => !k.startsWith('here-')))
     return { ...x, checks: { ...checks, [`here-${id}`]: true } }
@@ -113,7 +152,7 @@ export function CheckrideApp() {
   if (session) {
     body = <Session title={session.title} questions={session.questions} onGrade={onGrade} onDone={() => setSession(null)} />
   } else if (taskCode && taskOf(taskCode)) {
-    body = <TaskView code={taskCode} banks={BANKS} p={p} rd={rd} byEl={byEl} onBack={() => go('acs')} onQuiz={quizScope} onLog={onLog} onOpen={(cd) => go(taskHash(cd))} />
+    body = <TaskView key={taskCode} code={taskCode} banks={BANKS} p={p} rd={rd} byEl={byEl} onBack={() => go('acs')} onQuiz={quizScope} onLog={onLog} onOpen={(cd) => go(taskHash(cd))} />
   } else if (node) {
     const rq = questions.filter((q) => q.codes.includes(`RM.${node.id}`))
     body = <NodeDetail n={node} p={p} qCount={rq.length} onToggle={toggle} onHere={setHere} onBack={() => go('roadmap')}
@@ -137,7 +176,7 @@ export function CheckrideApp() {
   } else if (tab === 'papers') {
     body = <PapersView p={p} onToggle={toggle} onRestore={(x) => update(() => x)} />
   } else {
-    body = <TodayView p={p} rd={rd} plan={plan} today={today} c={c} onDate={setDate} onToggle={toggle}
+    body = <TodayView p={p} rd={rd} plan={plan} today={today} daysToRide={daysToRide} c={c} onDate={setDate} onToggle={toggle}
       onStudy={quizTasks} onReview={() => start('Reviews due', nextSession(BANKS, p, now, { size: 20 }))}
       onMock={() => start('Mock oral', nextSession(BANKS, p, now, { mode: 'mock', size: 15 }))}
       onWeak={() => start('Weak spots', nextSession(BANKS, p, now, { mode: 'weak', size: 15 }))}
@@ -157,6 +196,7 @@ export function CheckrideApp() {
         </div>
       </header>
       <main className="mx-auto max-w-3xl pb-28 pt-4" style={{ paddingLeft: 'max(16px, env(safe-area-inset-left, 0px))', paddingRight: 'max(16px, env(safe-area-inset-right, 0px))' }}>
+        {saveFailed && <p role="alert" className="mb-3 rounded-xl border border-rose-800 bg-rose-950/40 p-3 text-[13.5px] text-rose-100">This browser isn’t saving your progress (private mode or storage full). Copy a backup from Papers before you close it.</p>}
         {ready ? body : <p className="text-slate-500">Loading…</p>}
         <p className="mt-10 text-[11.5px] leading-relaxed text-slate-600">
           Study aid, not instruction. Your instructor signs you off and your examiner decides; airplane numbers come from your POH.
@@ -186,8 +226,9 @@ const KIND_TAG: Record<PlanItem['kind'], string> = {
   flight: 'bg-emerald-500 text-slate-950', gate: 'bg-amber-400 text-slate-950', rest: 'bg-teal-500 text-slate-950',
 }
 
-function DateSetter({ value, today, onDate }: { value: string | null | undefined; today: string; onDate: (d: string | null) => void }) {
-  const [v, setV] = useState(value ?? addDays(today, 30))
+function DateSetter({ value, today, onDate }: { value: string | null | undefined; today: string; onDate: (d: string | null) => string | null }) {
+  const [v, setV] = useState(value && value > today ? value : addDays(today, 30))
+  const [err, setErr] = useState<string | null>(null)
   return (
     <div className="flex flex-wrap items-end gap-2">
       <label className="flex flex-col gap-1 text-[12px] text-slate-400">
@@ -195,8 +236,9 @@ function DateSetter({ value, today, onDate }: { value: string | null | undefined
         <input type="date" value={v} min={addDays(today, 1)} max={addDays(today, 120)} onChange={(e) => setV(e.target.value)}
           className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-[16px] text-slate-100 [color-scheme:dark] min-h-[44px]" />
       </label>
-      <button type="button" onClick={() => onDate(v || null)} className="rounded-xl bg-sky-500 px-4 py-2 font-semibold text-slate-950 min-h-[44px]">{value ? 'Change' : 'Build my plan'}</button>
-      {value && <button type="button" onClick={() => onDate(null)} className="rounded-xl px-3 py-2 text-[13px] text-slate-400 min-h-[44px]">Clear</button>}
+      <button type="button" onClick={() => setErr(onDate(v || null))} className="rounded-xl bg-sky-500 px-4 py-2 font-semibold text-slate-950 min-h-[44px]">{value && value > today ? 'Change' : 'Build my plan'}</button>
+      {value && <button type="button" onClick={() => { setErr(null); onDate(null) }} className="rounded-xl px-3 py-2 text-[13px] text-slate-400 min-h-[44px]">Clear</button>}
+      {err && <p role="alert" className="w-full text-[13px] text-rose-300">{err}</p>}
     </div>
   )
 }
@@ -224,13 +266,14 @@ function ItemRow({ it, done, onToggle, action }: { it: PlanItem; done: boolean; 
   )
 }
 
-function TodayView({ p, rd, plan, today, c, onDate, onToggle, onStudy, onReview, onMock, onWeak, go }: {
+function TodayView({ p, rd, plan, today, daysToRide, c, onDate, onToggle, onStudy, onReview, onMock, onWeak, go }: {
   p: Progress
   rd: ReturnType<typeof readiness>
   plan: PlanDay[]
   today: string
+  daysToRide: number | null
   c: ReturnType<typeof counts>
-  onDate: (d: string | null) => void
+  onDate: (d: string | null) => string | null
   onToggle: (k: string) => void
   onStudy: (tasks: string[], title: string) => void
   onReview: () => void
@@ -240,6 +283,9 @@ function TodayView({ p, rd, plan, today, c, onDate, onToggle, onStudy, onReview,
 }) {
   const st = planStatus(plan, today)
   const phase = PHASES.find((x) => x.n === st.phase) ?? PHASES[0]
+  const left = daysToRide ?? 0
+  // Gates are deadlines: one left unticked on an earlier day stays on Today until it is done.
+  const overdue = plan.filter((d) => d.date < today).flatMap((d) => d.items.filter((i) => i.kind === 'gate' && !p.checks[i.key]))
   const top = rd.top
   const bars = [
     { label: 'Oral elements mastered', ...top.oralElements, tone: 'bg-sky-400' },
@@ -256,9 +302,12 @@ function TodayView({ p, rd, plan, today, c, onDate, onToggle, onStudy, onReview,
           <div className="min-w-0 flex-1">
             {p.checkrideOn ? (
               <>
-                <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-fuchsia-300">{st.daysLeft > 0 ? `Phase ${phase.n} · ${phase.name}` : 'Checkride day has passed'}</p>
-                <p className="text-2xl font-bold text-slate-50">{st.daysLeft > 0 ? `${st.daysLeft} day${st.daysLeft === 1 ? '' : 's'} to the checkride` : 'Set your next date'}</p>
-                <p className="text-[13px] text-slate-400">{niceDate(p.checkrideOn, { weekday: 'long', month: 'long', day: 'numeric' })}{st.daysLeft > 0 ? ` · ${phase.blurb}` : ''}</p>
+                <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-fuchsia-300">{left > 0 ? `Phase ${phase.n} · ${phase.name}` : left === 0 ? 'Checkride day' : 'After the checkride'}</p>
+                <p className="text-2xl font-bold text-slate-50">{left > 0 ? `${left} day${left === 1 ? '' : 's'} to the checkride` : left === 0 ? 'Today’s the day' : 'How did it go?'}</p>
+                <p className="text-[13px] text-slate-400">
+                  {niceDate(p.checkrideOn, { weekday: 'long', month: 'long', day: 'numeric' })}
+                  {left > 0 ? ` · ${phase.blurb}` : left === 0 ? ' · No new material. One short review, the bag, the weather and NOTAMs, a real breakfast, and arrive early.' : ' · Set the next date if it moved or a part is left to finish.'}
+                </p>
               </>
             ) : (
               <>
@@ -269,8 +318,17 @@ function TodayView({ p, rd, plan, today, c, onDate, onToggle, onStudy, onReview,
             )}
           </div>
         </div>
-        {(!p.checkrideOn || st.daysLeft <= 0) && <div className="mt-3"><DateSetter value={p.checkrideOn} today={today} onDate={onDate} /></div>}
+        {(!p.checkrideOn || left < 0) && <div className="mt-3"><DateSetter value={p.checkrideOn} today={today} onDate={onDate} /></div>}
       </Card>
+
+      {overdue.length > 0 && (
+        <section>
+          <SectionTitle eyebrow="Still open" title="From earlier days" sub="Deadlines in the plan that aren’t ticked yet." />
+          <ul className="space-y-2">
+            {overdue.map((it) => <ItemRow key={it.key} it={it} done={false} onToggle={() => onToggle(it.key)} action={<button type="button" onClick={() => go('papers')} className="rounded-lg border border-amber-700 px-3 py-2 text-[13px] text-amber-200 min-h-[40px]">Open the checklist</button>} />)}
+          </ul>
+        </section>
+      )}
 
       {st.day && (
         <section>
@@ -329,7 +387,7 @@ function TodayView({ p, rd, plan, today, c, onDate, onToggle, onStudy, onReview,
         </div>
       </section>
 
-      {p.checkrideOn && st.daysLeft > 0 && (
+      {p.checkrideOn && left >= 0 && (
         <details className="rounded-2xl border border-slate-800 bg-slate-900/60 p-3">
           <summary className="cursor-pointer text-[13.5px] text-slate-300 min-h-[32px]">Change the checkride date</summary>
           <div className="mt-2"><DateSetter value={p.checkrideOn} today={today} onDate={onDate} /></div>
@@ -345,7 +403,7 @@ function PlanView({ plan, today, p, onDate, onToggle, onTask }: {
   plan: PlanDay[]
   today: string
   p: Progress
-  onDate: (d: string | null) => void
+  onDate: (d: string | null) => string | null
   onToggle: (k: string) => void
   onTask: (code: string) => void
 }) {
@@ -361,7 +419,7 @@ function PlanView({ plan, today, p, onDate, onToggle, onTask }: {
   const flights = plan.flatMap((d) => d.items.filter((i) => i.kind === 'flight')).length
   return (
     <div className="space-y-5">
-      <SectionTitle eyebrow={`${plan.length} days · ${flights} flights`} title="Your plan to the checkride" sub={`To ${niceDate(p.checkrideOn, { weekday: 'long', month: 'long', day: 'numeric' })}. Weak areas move earlier as you study. Flight days are suggestions — fly when the airplane, the instructor and the weather line up.`} />
+      <SectionTitle eyebrow={`${plan.length} days · ${flights} flights`} title="Your plan to the checkride" sub={`To ${niceDate(p.checkrideOn, { weekday: 'long', month: 'long', day: 'numeric' })}. Your study sessions put weak spots first. Flight days are suggestions — fly when the airplane, the instructor and the weather line up.`} />
       {PHASES.map((ph) => {
         const days = plan.filter((d) => d.phase === ph.n)
         if (!days.length) return null

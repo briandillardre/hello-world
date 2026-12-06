@@ -12,6 +12,8 @@ let asOf: Promise<string> | null = null
 export interface LiveText {
   title: string
   paragraphs: string[]
+  /** True when the section ran past what is shown here — the link has the rest. */
+  more: boolean
   asOf: string
   url: string
 }
@@ -25,7 +27,9 @@ function latestDate(title: 14 | 49): Promise<string> {
       if (!t?.up_to_date_as_of) throw new Error('no date')
       return t.up_to_date_as_of
     })
-  if (title === 14) asOf = p.catch((e) => { asOf = null; throw e })
+  // Cache the promise, forget it on failure — and never leave a stored promise unhandled
+  // (a stranger tapping Read on a bad signal must not page the founder through the error monitor).
+  if (title === 14) { asOf = p; p.catch(() => { asOf = null }) }
   return p
 }
 
@@ -42,12 +46,17 @@ export function liveSection(sectionRef: string, title: 14 | 49 = 14): Promise<Li
     if (!r.ok) throw new Error(`eCFR ${r.status}`)
     const xml = new DOMParser().parseFromString(await r.text(), 'text/xml')
     const head = xml.querySelector('HEAD')?.textContent?.trim() ?? `§ ${c.section}`
-    const paragraphs = Array.from(xml.querySelectorAll('P, FP'))
-      .map((n) => (n.textContent ?? '').replace(/\s+/g, ' ').trim())
+    const clean = (n: Element) => (n.textContent ?? '').replace(/\s+/g, ' ').trim()
+    // Paragraphs and table rows in document order (91.155's VFR minimums and 61.23's medical durations are tables).
+    const all = Array.from(xml.querySelectorAll('P, FP, TR, ROW'))
+      .map((n) => (n.tagName === 'TR' || n.tagName === 'ROW')
+        ? Array.from(n.querySelectorAll('TD, TH, ENT')).map(clean).filter(Boolean).join(' | ')
+        : clean(n))
       .filter(Boolean)
-      .slice(0, 80)
-    return { title: head, paragraphs, asOf: date, url: `https://www.ecfr.gov/current/title-${title}/section-${c.section}` }
+    const LIMIT = 400
+    return { title: head, paragraphs: all.slice(0, LIMIT), more: all.length > LIMIT, asOf: date, url: `https://www.ecfr.gov/current/title-${title}/section-${c.section}` }
   })
-  memo.set(key, p.catch((e) => { memo.delete(key); throw e }))
+  memo.set(key, p)
+  p.catch(() => { memo.delete(key) })
   return p
 }
