@@ -172,10 +172,11 @@ const part = E.grade(r, 0.6, now)
 ok(part.box === 3 && part.due === now + DAY && !E.isMastered(part), 'partial: holds the box, back tomorrow, not mastered')
 ok(E.grade(undefined, NaN, now).box === 0, 'NaN score is a miss')
 ok(E.oralScore(4, 3) === 0.75 && E.oralScore(0, 0) === 0, 'oral score = share of key points')
-const fl = (d, w) => ({ at: now - d * DAY, within: w })
+const fl = (d, w, tight = false) => ({ at: now - d * DAY, within: w, ...(tight ? { tight } : {}) })
 ok(E.flightStatus([], now) === 'new' && E.flightStatus([fl(1, false)], now) === 'learning', 'flight: new, learning')
 ok(E.flightStatus([fl(1, true)], now) === 'solid', 'one clean flight: solid')
-ok(E.flightStatus([fl(1, true), fl(5, true)], now) === 'mastered', 'two clean in 30 days: mastered')
+ok(E.flightStatus([fl(1, true, true), fl(5, true)], now) === 'mastered', 'two clean days in 30, one within half the tolerances: mastered')
+ok(E.flightStatus([fl(1, true), fl(5, true)], now) === 'solid', 'clean but never inside half the tolerances: not yet top 1%')
 ok(E.flightStatus([fl(1, true), { at: now - DAY + 60_000, within: true }], now) === 'solid', 'the same flight saved twice is not two flights')
 const early = E.grade(E.grade(undefined, 1, now), 1, now + 120_000)
 ok(early.box === 1 && !E.isMastered(E.grade(early, 1, now + 240_000)), 'passes before the question is due keep its box: no mastery in one sitting')
@@ -208,10 +209,38 @@ if (allQ.length >= 20) {
   // Master everything → top bar reached.
   const pAll = E.emptyProgress()
   for (const q of allQ) pAll.q[q.id] = { box: 5, due: now + 30 * DAY, hist: [{ s: 1, at: now }] }
-  for (const t of flown) pAll.flights[t.code] = [fl(1, true), fl(3, true)]
+  for (const t of flown) pAll.flights[t.code] = [fl(1, true, true), fl(3, true)]
+  for (const k of E.MOCK_KEYS) pAll.checks[k] = true
   for (const x of P.PAPERWORK) pAll.checks[x.key] = true
   const rAll = E.readiness(B.BANKS, pAll, now, P.PAPERWORK.map((x) => x.key))
   if (!only) ok(rAll.top.reached && rAll.overall > 0.99, `everything mastered: top 1% reached (${rAll.overall.toFixed(3)})`)
+  // Mastery is a sample: one level-2+ question mastered proves the element, unless a question on it is currently missed.
+  const elT = A.ASEL_TASKS.find((t) => t.code === 'PA.I.B'), elE = elT.elements.find((e) => e.kind === 'K')
+  const elQs = E.questionsByElement(allQ).get(elE.code) ?? []
+  const deep = elQs.find((q) => q.level >= 2)
+  if (deep && elQs.length > 1) {
+    const pS = E.emptyProgress(); pS.q[deep.id] = { box: 3, due: now + DAY, hist: [{ s: 1, at: now }] }
+    const byElS = E.questionsByElement(allQ)
+    ok(E.elementStatus(elE.code, elT, byElS, pS, now) === 'mastered', 'one mastered level-2+ question proves an element')
+    const other = elQs.find((q) => q.id !== deep.id)
+    pS.q[other.id] = { box: 0, due: now, hist: [{ s: 0, at: now }] }
+    ok(E.elementStatus(elE.code, elT, byElS, pS, now) === 'learning', 'a missed question on the element un-proves it until re-passed')
+  }
+  // A perfect month of "Continue" (reviews due + the paced new ones, every answer right) reaches the oral bar.
+  if (!only) {
+    const pm = E.emptyProgress(); pm.checkrideOn = '2027-01-05'
+    let maxDay = 0
+    for (let d = 0; d < 30; d++) {
+      const t = Date.UTC(2026, 11, 6 + d, 17)
+      const pzm = E.pace(B.BANKS, pm, t)
+      const qs = E.nextSession(B.BANKS, pm, t, { size: 200, newCap: pzm.newPerDay })
+      maxDay = Math.max(maxDay, qs.length)
+      for (const q of qs) pm.q[q.id] = E.grade(pm.q[q.id], 1, t)
+    }
+    const rm = E.readiness(B.BANKS, pm, Date.UTC(2027, 0, 5, 12), [])
+    ok(rm.top.oralElements.done === rm.top.oralElements.total && rm.top.scenarios.done === rm.top.scenarios.total,
+      `a perfect month of Continue masters every oral element and a scenario per task (${rm.top.oralElements.done}/${rm.top.oralElements.total}, ${rm.top.scenarios.done}/${rm.top.scenarios.total}, busiest day ${maxDay} answers)`)
+  }
 }
 const junk = E.cleanProgress({ q: { 'ok-id': { box: 9, due: 1, hist: [] }, good: { box: 2, due: 5, hist: [{ s: 2, at: 1 }, 'x'] }, 'BAD ID': {} }, flights: { 'PA.V.A': [{ at: 1, within: 'yes', slipped: ['PA.V.A.S5', 'evil'] }], nope: [] }, checks: { a: true, b: 'true' }, checkrideOn: '2026-12-20' })
 ok(!junk.q['ok-id'] && junk.q.good?.hist.length === 1 && junk.q.good.hist[0].s === 1 && !junk.q['BAD ID'], 'stored progress cleaned: bad boxes, ids and history dropped')
@@ -228,9 +257,12 @@ ok(plan[0].phase === 1 && plan.at(-1).phase === 4 && plan.filter((d) => d.phase 
 ok(plan.at(-1).items.some((i) => i.kind === 'rest') && !plan.at(-1).items.some((i) => i.kind === 'study'), 'last day is light, no new material')
 const flights = plan.flatMap((d) => d.items.filter((i) => i.kind === 'flight'))
 ok(flights.length >= 8 && flights.length <= 10, 'about two flights a week (' + flights.length + ')')
-ok(flights.filter((f) => f.key.endsWith(':mock')).length === 1, 'exactly one full mock checkride')
+ok(flights.filter((f) => f.key.endsWith(':mock')).length === 1 && flights.filter((f) => f.key.endsWith(':mock2')).length === 1, 'two full mock checkrides')
 const mockAt = plan.findIndex((d) => d.items.some((i) => i.key.endsWith(':flight:mock')))
-ok(mockAt >= 18 && mockAt <= 24, 'mock checkride around 70% of the way (' + mockAt + ')')
+ok(mockAt >= 15 && mockAt <= 19, 'first mock checkride near 58% of the way (' + mockAt + ')')
+const mock2At = plan.findIndex((d) => d.items.some((i) => i.key.endsWith(':flight:mock2')))
+ok(mock2At >= 24 && mock2At <= 27, 'second mock near 85%, before the last days (' + mock2At + ')')
+for (const [g, keys] of Object.entries(PL.GATE_PAPERS)) ok(keys.every((k) => P.PAPERWORK.some((x) => x.key === k)), 'plan deadline ' + g + ' closes real checklist items')
 ok(plan[0].items.some((i) => i.kind === 'gate' && /hours/i.test(i.title)), 'day one: audit hours')
 ok(plan.some((d) => d.items.some((i) => i.kind === 'gate' && /IACRA/.test(i.title))), 'an IACRA / endorsement gate')
 const studied = new Set(plan.flatMap((d) => d.items.flatMap((i) => i.kind === 'study' ? i.tasks : [])))

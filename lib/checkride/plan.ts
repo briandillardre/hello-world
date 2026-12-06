@@ -27,6 +27,8 @@ export interface PlanItem {
   minutes?: number
   /** Stable key so a tick can be stored. */
   key: string
+  /** Gates only: the day-of checklist items (paperwork.ts keys) this deadline closes — one tick, one fact. */
+  papers?: string[]
 }
 
 export interface PlanDay {
@@ -45,10 +47,11 @@ export const PHASES = [
 
 /** Flight lesson profiles, each a group of ACS flight tasks flown together. */
 export const FLIGHTS: { key: string; title: string; tasks: string[]; detail: string }[] = [
-  { key: 'airwork', title: 'Airwork', detail: 'Steep turns, slow flight, power-off and power-on stalls, ground reference, emergency descent, simulated engine failure.', tasks: ['PA.V.A', 'PA.VII.A', 'PA.VII.B', 'PA.VII.C', 'PA.V.B', 'PA.IX.A', 'PA.IX.B'] },
-  { key: 'pattern', title: 'Takeoffs & landings', detail: 'Normal, short-field and soft-field takeoffs and landings, forward slip, go-around, pattern work and radio.', tasks: ['PA.IV.A', 'PA.IV.B', 'PA.IV.C', 'PA.IV.D', 'PA.IV.E', 'PA.IV.F', 'PA.IV.M', 'PA.IV.N', 'PA.III.A', 'PA.III.B'] },
-  { key: 'xc', title: 'Cross-country & hood', detail: 'Fly the checkride cross-country: pilotage, flight following, a diversion, lost procedure, hood work and unusual attitudes, a systems malfunction.', tasks: ['PA.VI.A', 'PA.VI.B', 'PA.VI.C', 'PA.VI.D', 'PA.VIII.A', 'PA.VIII.B', 'PA.VIII.C', 'PA.VIII.D', 'PA.VIII.E', 'PA.VIII.F', 'PA.IX.C'] },
-  { key: 'mock', title: 'Mock checkride', detail: 'The instructor plays the examiner: full oral, then preflight to shutdown in checkride order. Debrief against the ACS.', tasks: SEQUENCE.find((s) => s.key === 'flight')!.tasks.concat('PA.XII.A') },
+  { key: 'airwork', title: 'Airwork', detail: 'Dual or solo per your instructor. Steep turns, slow flight, power-off and power-on stalls, ground reference, emergency descent, simulated engine failure.', tasks: ['PA.V.A', 'PA.VII.A', 'PA.VII.B', 'PA.VII.C', 'PA.V.B', 'PA.IX.A', 'PA.IX.B'] },
+  { key: 'pattern', title: 'Takeoffs & landings', detail: 'Dual or solo per your instructor. Normal, short-field and soft-field takeoffs and landings, forward slip, go-around, pattern work and radio.', tasks: ['PA.IV.A', 'PA.IV.B', 'PA.IV.C', 'PA.IV.D', 'PA.IV.E', 'PA.IV.F', 'PA.IV.M', 'PA.IV.N', 'PA.III.A', 'PA.III.B'] },
+  { key: 'xc', title: 'Cross-country & hood', detail: 'Dual — hood work needs your instructor, a student pilot can’t use a safety pilot. Fly the checkride cross-country: pilotage, flight following, a diversion, lost procedure, hood work and unusual attitudes, a systems malfunction.', tasks: ['PA.VI.A', 'PA.VI.B', 'PA.VI.C', 'PA.VI.D', 'PA.VIII.A', 'PA.VIII.B', 'PA.VIII.C', 'PA.VIII.D', 'PA.VIII.E', 'PA.VIII.F', 'PA.IX.C'] },
+  { key: 'mock', title: 'Mock checkride', detail: 'Dual, counts toward the 3 hours of checkride prep (§61.109(a)(4)). Your instructor plays the examiner: full oral, then preflight to shutdown in checkride order. Debrief against the ACS.', tasks: SEQUENCE.find((s) => s.key === 'flight')!.tasks.concat('PA.XII.A') },
+  { key: 'mock2', title: 'Second mock checkride', detail: 'Dual, ideally with a different instructor (a chief or stage-check instructor). The whole day again: oral, then the flight. No unsatisfactory task is the bar.', tasks: SEQUENCE.find((s) => s.key === 'flight')!.tasks.concat('PA.XII.A') },
 ]
 
 const ORAL_BLOCKS: string[][] = [
@@ -69,6 +72,23 @@ const FLIGHT_TASK_BLOCKS: string[][] = [
 ]
 
 const DAY = 86_400_000
+
+/**
+ * Which day-of checklist items (paperwork.ts keys) each plan deadline closes, so
+ * the hours audit is ticked once — on the deadline or on Papers — not in two
+ * places that disagree. A key missing from PAPERWORK is ignored (harness checks).
+ */
+export const GATE_PAPERS: Record<string, string[]> = {
+  expiry: ['expiry-scan'],
+  hours: ['hours-61-109', 'hours-dual-lines', 'hours-solo-lines', 'hours-signed'],
+  'knowledge-test': ['knowledge-report'],
+  date: ['aircraft-booked-fueled'],
+  'knowledge-review': ['end-knowledge-review', 'aktr-codes'],
+  'endorse-iacra': ['hours-prep-window', 'end-practical', 'end-105-107', 'iacra'],
+  xc: ['xc-planned'],
+  airplane: ['aircraft-logs', 'aircraft-docs', 'aircraft-squawks'],
+  bag: ['bag-packed'],
+}
 const ymd = (ms: number) => new Date(ms).toISOString().slice(0, 10)
 const at = (d: string) => Date.parse(`${d}T12:00:00Z`)
 
@@ -120,10 +140,14 @@ export function buildPlan(today: string, checkrideOn: string | null | undefined,
     const d = Math.min(total - 2, Math.max(1, Math.round(((k + 0.5) * total) / nFlights)))
     flightDays.add(d)
   }
-  const mockDay = Math.max(1, Math.min(total - 3, Math.round(total * 0.7)))
+  // Two mock checkrides (the DPE review): the first with time left to fix what it finds, the second close
+  // to the ride, ideally with a different instructor. A short plan gets one.
+  const mockDay = Math.max(1, Math.min(total - 3, Math.round(total * 0.58)))
+  const mock2Day = total >= 10 ? Math.max(mockDay + 2, Math.min(total - 3, Math.round(total * 0.85))) : -1
   flightDays.add(mockDay)
+  if (mock2Day > 0) { flightDays.delete(mock2Day - 1); flightDays.add(mock2Day) }
   const fd = Array.from(flightDays).sort((a, b) => a - b)
-  const others = weakestFirst(FLIGHTS.filter((f) => f.key !== 'mock'), rd)
+  const others = weakestFirst(FLIGHTS.filter((f) => !f.key.startsWith('mock')), rd)
 
   const days: PlanDay[] = []
   for (let i = 0; i < total; i++) {
@@ -147,8 +171,9 @@ export function buildPlan(today: string, checkrideOn: string | null | undefined,
       }
       if (fd.includes(i)) {
         const idx = fd.indexOf(i)
-        const f = i === mockDay ? FLIGHTS.find((x) => x.key === 'mock')! : others[idx % others.length]
-        items.push({ kind: 'flight', key: `${date}:flight:${f.key}`, title: `Fly: ${f.title}`, detail: f.detail + ' Log each maneuver in the app afterwards.', tasks: f.tasks, minutes: f.key === 'mock' ? 240 : 150 })
+        const f = i === mockDay ? FLIGHTS.find((x) => x.key === 'mock')! : i === mock2Day ? FLIGHTS.find((x) => x.key === 'mock2')! : others[idx % others.length]
+        const fix = i > mockDay && !f.key.startsWith('mock') ? ' Start with what the mock marked not to standard.' : ''
+        items.push({ kind: 'flight', key: `${date}:flight:${f.key}`, title: `Fly: ${f.title}`, detail: f.detail + fix + ' Log the lesson in the app afterwards.', tasks: f.tasks, minutes: f.key.startsWith('mock') ? 240 : 150 })
       }
       if (i > 0 && i % 7 === 6 && phase < 4) {
         items.push({ kind: 'mock', key: `${date}:weekly-mock`, title: 'Weekly mock oral', detail: 'Fourteen examiner-style questions: one per oral task, then four flight scenarios.', minutes: 40 })
@@ -158,17 +183,23 @@ export function buildPlan(today: string, checkrideOn: string | null | undefined,
   }
 
   // Gates: the paperwork milestones, pinned to the day they must be done by.
-  const gate = (dayIdx: number, key: string, title: string, detail: string) => {
+  const gate = (dayIdx: number, key: string, title: string, detail: string, papers?: string[]) => {
     const d = days[Math.max(0, Math.min(days.length - 1, dayIdx))]
-    d.items.unshift({ kind: 'gate', key: `${d.date}:gate:${key}`, title, detail })
+    d.items.unshift({ kind: 'gate', key: `${d.date}:gate:${key}`, title, detail, ...(papers ? { papers } : {}) })
   }
-  gate(0, 'hours', 'Audit your hours with your instructor', 'Every §61.109(a) line totalled and tabbed. Anything short gets scheduled now, not in week 4.')
-  gate(0, 'date', 'Hold the examiner date', 'Ask for the date in writing, plus a weather backup.')
-  gate(Math.round(total * 0.35), 'knowledge-review', 'Knowledge-test review endorsement', 'Go over the missed areas on your test report with your instructor and get the §61.39 endorsement.')
-  gate(mockDay, 'mock-debrief', 'Mock checkride debrief', 'Write down every item that was not to standard. Those become the next study sessions.')
-  gate(Math.min(total - 2, mockDay + 2), 'endorse-iacra', 'Endorsements and IACRA', 'Practical-test endorsement (3 hours of prep in the last 2 calendar months), §61.105/107 endorsements, IACRA signed by your instructor.')
-  gate(total - 2, 'airplane', 'Airplane logbooks tabbed', 'Annual, 100-hour, transponder, ELT, ADs. Book the airplane for the whole day.')
-  gate(total - 1, 'bag', 'Bag packed', 'ID, medical, student certificate, logbook, test report, POH, charts or EFB, the planned cross-country, fee.')
+  // Added in reverse within a day (unshift), so the first listed here shows last.
+  gate(0, 'expiry', 'Expiry scan', 'Knowledge test month, medical, 90-day solo endorsement, the airplane’s annual, 100-hour, transponder, ELT and registration — checked against the ride date AND the backup date.', GATE_PAPERS.expiry)
+  gate(0, 'hours', 'Audit your hours with your instructor', 'Every §61.109(a) line totalled and tabbed. Anything short gets scheduled now, not in week 4.', GATE_PAPERS.hours)
+  gate(0, 'knowledge-test', 'Knowledge test passed, report in hand', 'The original report. If the test isn’t passed yet, it is this week’s first job — the examiner can’t start without it.', GATE_PAPERS['knowledge-test'])
+  gate(0, 'date', 'Book the examiner and the airplane', 'The date in writing, a weather backup, the airplane reserved for the whole day. Examiner wait lists often run weeks.', GATE_PAPERS.date)
+  gate(Math.min(total - 1, 1), 'knowledge-review', 'Knowledge-test codes reviewed and endorsed', 'Go over every code on your test report with your instructor (A.2 endorsement). The examiner must test each one, so they go to the top of your study.', GATE_PAPERS['knowledge-review'])
+  gate(Math.min(total - 1, 2), 'iacra-start', 'Start IACRA', 'Get your FTN and draft the application with the totals from your hours audit. Your instructor signs it near the end.')
+  gate(mockDay, 'mock-debrief', 'Mock checkride debrief', 'Write down every item that was not to standard. Those become the next study sessions and flights.')
+  if (mock2Day > 0) gate(mock2Day, 'mock2-debrief', 'Second mock debrief', 'Anything still not to standard decides whether the date holds.')
+  gate(Math.max(0, total - 3), 'endorse-iacra', 'Endorsements and IACRA signed', 'A.1 (3 hours of prep within the last 2 calendar months), A.2, the §61.105/107 endorsements, and your instructor’s IACRA recommendation.', GATE_PAPERS['endorse-iacra'])
+  gate(Math.max(0, total - 3), 'xc', 'The examiner’s cross-country', 'When the examiner sends the route, plan it that day — then re-run it with the morning’s weather.', GATE_PAPERS.xc)
+  gate(total - 2, 'airplane', 'Airplane logbooks tabbed', 'Annual, 100-hour, transponder, ELT, ADs, open squawks.', GATE_PAPERS.airplane)
+  gate(total - 1, 'bag', 'Bag packed', 'ID, medical, student certificate, logbook, test report, POH, charts or EFB, the planned cross-country, fee.', GATE_PAPERS.bag)
   return days
 }
 

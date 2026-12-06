@@ -10,7 +10,7 @@
 import { useMemo } from 'react'
 import { ROADMAP } from '@/lib/checkride/roadmap'
 import type { GateKind, Progress, RoadNode } from '@/lib/checkride/types'
-import { Refs } from './ui'
+import { Refs, Tick } from './ui'
 
 export const GATE_STYLE: Record<GateKind, { tag: string; cls: string; word: string }> = {
   age: { tag: 'AGE', cls: 'bg-slate-800 text-slate-200', word: 'Age' },
@@ -38,12 +38,12 @@ export function nodeProgress(n: RoadNode, p: Progress): number {
   return n.gates.length ? n.gates.filter((g) => p.checks[gateKey(n.id, g)]).length / n.gates.length : 0
 }
 
-function NodeTile({ n, p, onOpen, here }: { n: RoadNode; p: Progress; onOpen: (id: string) => void; here: boolean }) {
+function NodeTile({ n, p, onOpen, here, behind }: { n: RoadNode; p: Progress; onOpen: (id: string) => void; here: boolean; behind?: boolean }) {
   const done = nodeProgress(n, p)
   const kinds = Array.from(new Set(n.gates.map((g) => g.kind)))
   return (
     <button type="button" onClick={() => onOpen(n.id)}
-      className={`group w-full text-left rounded-2xl border px-3 py-3 min-h-[64px] transition-colors ${here ? 'border-fuchsia-400 bg-fuchsia-950/30' : done === 1 ? 'border-emerald-700 bg-emerald-950/30' : 'border-slate-700 bg-slate-900 hover:border-sky-600'}`}>
+      className={`group w-full text-left rounded-2xl border px-3 py-3 min-h-[64px] transition-colors ${here ? 'border-fuchsia-400 bg-fuchsia-950/30' : done === 1 || behind ? 'border-emerald-800 bg-emerald-950/20' : 'border-slate-700 bg-slate-900 hover:border-sky-600'}`}>
       <span className="flex items-center justify-between gap-2">
         <span className="font-semibold text-slate-50 text-[15px]">{n.title}</span>
         {n.prep === 'deep' && <span className="rounded-full bg-sky-500 px-2 py-0.5 text-[10.5px] font-bold text-slate-950">STUDY</span>}
@@ -53,6 +53,7 @@ function NodeTile({ n, p, onOpen, here }: { n: RoadNode; p: Progress; onOpen: (i
       </span>
       {done > 0 && <span className="mt-2 block h-1 rounded-full bg-slate-800"><span className="block h-1 rounded-full bg-emerald-400" style={{ width: `${done * 100}%` }} /></span>}
       {here && <span className="mt-1 block font-mono text-[10.5px] uppercase tracking-[0.14em] text-fuchsia-300">You are here</span>}
+      {behind && !here && <span className="mt-1 block font-mono text-[10.5px] uppercase tracking-[0.14em] text-emerald-300">Behind you</span>}
     </button>
   )
 }
@@ -67,18 +68,26 @@ export function RoadmapView({ p, onOpen }: { p: Progress; onOpen: (id: string) =
   const branchesOf = (id: string) => ROADMAP.filter((n) => (n.track === 'endorsement' || n.track === 'instructor') && n.requires.includes(id) && n.requires.every((r) => r === id || CORE.indexOf(r) <= CORE.indexOf(id)))
   const placed = new Set(core.flatMap((n) => branchesOf(n.id).map((b) => b.id)))
   const ways = ROADMAP.filter((n) => n.track === 'alt' || ((n.track === 'endorsement' || n.track === 'instructor') && !placed.has(n.id)))
+  const hereIdx = CORE.indexOf(here)
   return (
     <div className="space-y-5">
+      <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-3">
+        <p className="mb-1.5 text-[11px] font-mono uppercase tracking-[0.14em] text-slate-300">Reading the map</p>
+        <div className="flex flex-wrap gap-x-3 gap-y-1.5 text-[12px] text-slate-300">
+          {(Object.keys(GATE_STYLE) as GateKind[]).map((k) => <span key={k} className="flex items-center gap-1"><span className={`rounded px-1.5 py-0.5 font-mono text-[10px] ${GATE_STYLE[k].cls}`}>{GATE_STYLE[k].tag}</span>{GATE_STYLE[k].word}</span>)}
+          <span className="flex items-center gap-1"><span className="rounded-full bg-sky-500 px-2 py-0.5 text-[10.5px] font-bold text-slate-950">STUDY</span>full prep in this app</span>
+        </div>
+      </div>
       <ol className="relative space-y-3 before:absolute before:left-[15px] before:top-4 before:bottom-4 before:w-0.5 before:bg-[repeating-linear-gradient(to_bottom,#38bdf8_0_6px,transparent_6px_12px)]">
         {core.map((n, i) => {
           const branches = branchesOf(n.id)
           return (
             <li key={n.id} className="relative pl-10">
-              <span className={`absolute left-0 top-3 grid h-8 w-8 place-items-center rounded-full border-2 font-mono text-[12px] font-bold ${here === n.id ? 'border-fuchsia-400 bg-fuchsia-500 text-slate-950' : nodeProgress(n, p) === 1 ? 'border-emerald-400 bg-emerald-500 text-slate-950' : 'border-sky-400 bg-slate-950 text-sky-300'}`}>{i + 1}</span>
-              <NodeTile n={n} p={p} onOpen={onOpen} here={here === n.id} />
+              <span aria-hidden className={`absolute left-0 top-3 grid h-8 w-8 place-items-center rounded-full border-2 font-mono text-[12px] font-bold ${here === n.id ? 'border-fuchsia-400 bg-fuchsia-500 text-slate-950' : nodeProgress(n, p) === 1 || (hereIdx > 0 && i < hereIdx) ? 'border-emerald-400 bg-emerald-500 text-slate-950' : 'border-sky-400 bg-slate-950 text-sky-300'}`}>{(hereIdx > 0 && i < hereIdx) ? '✓' : i + 1}</span>
+              <NodeTile n={n} p={p} onOpen={onOpen} here={here === n.id} behind={hereIdx > 0 && i < hereIdx} />
               {branches.length > 0 && (
                 <div className="mt-2">
-                  <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-slate-500 mb-1.5">Unlocks alongside</p>
+                  <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-slate-400 mb-1.5">Unlocks alongside</p>
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">{branches.map((b) => <NodeTile key={b.id} n={b} p={p} onOpen={onOpen} here={here === b.id} />)}</div>
                 </div>
               )}
@@ -88,7 +97,7 @@ export function RoadmapView({ p, onOpen }: { p: Progress; onOpen: (id: string) =
       </ol>
       {ways.length > 0 && (
         <div>
-          <p className="font-mono text-[10.5px] uppercase tracking-[0.16em] text-slate-500 mb-2">Other ways in, any time</p>
+          <p className="font-mono text-[10.5px] uppercase tracking-[0.16em] text-slate-400 mb-2">Other ways in, any time</p>
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">{ways.map((n) => <NodeTile key={n.id} n={n} p={p} onOpen={onOpen} here={here === n.id} />)}</div>
         </div>
       )}
@@ -122,11 +131,11 @@ export function NodeDetail({ n, p, qCount, onToggle, onHere, onQuiz, onStudyPriv
         <p className="font-mono text-[10.5px] uppercase tracking-[0.16em] text-fuchsia-300">{n.kind === 'keep' ? 'Staying legal' : n.kind}</p>
         <h2 className="text-2xl font-bold text-slate-50 [text-wrap:balance]">{n.title}</h2>
         <p className="mt-1 text-[14.5px] text-slate-300">{n.summary}</p>
-        {n.typical && <p className="mt-1 text-[12.5px] text-slate-500">Typical: {n.typical.replace(/^typical:?\s*/i, '')}</p>}
+        {n.typical && <p className="mt-1 text-[12.5px] text-slate-400">Typical: {n.typical.replace(/^typical:?\s*/i, '')}</p>}
         {needs.length > 0 && <p className="mt-2 text-[12.5px] text-slate-400">Comes after: {needs.map((x) => x.title).join(' · ')}</p>}
       </div>
       <div className="flex flex-wrap gap-2">
-        {n.prep === 'deep' && <button type="button" onClick={onStudyPrivate} className="rounded-xl bg-sky-500 px-4 py-2.5 font-semibold text-slate-950 min-h-[44px]">Open the study plan</button>}
+        {n.prep === 'deep' && <button type="button" onClick={onStudyPrivate} className="rounded-xl bg-sky-500 px-4 py-2.5 font-semibold text-slate-950 min-h-[44px]">Open the month plan</button>}
         {qCount > 0 && <button type="button" onClick={onQuiz} className="rounded-xl border border-sky-600 px-4 py-2.5 font-semibold text-sky-200 min-h-[44px]">Quiz me · {qCount}</button>}
         {!isHere && <button type="button" onClick={() => onHere(n.id)} className="rounded-xl border border-slate-700 px-4 py-2.5 text-slate-300 min-h-[44px]">I’m working on this</button>}
       </div>
@@ -137,9 +146,8 @@ export function NodeDetail({ n, p, qCount, onToggle, onHere, onQuiz, onStudyPriv
           const st = GATE_STYLE[g.kind]
           return (
             <li key={i} className={`rounded-2xl border p-3 ${on ? 'border-emerald-800 bg-emerald-950/20' : 'border-slate-800 bg-slate-900'}`}>
-              <div className="flex items-start gap-3">
-                <button type="button" aria-pressed={on} aria-label={on ? 'Mark not done' : 'Mark done'} onClick={() => onToggle(k)}
-                  className={`mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-lg border ${on ? 'border-emerald-400 bg-emerald-400 text-slate-950' : 'border-slate-600'}`}>{on ? '✓' : ''}</button>
+              <div className="flex items-start gap-2">
+                <Tick on={on} label={g.text} onToggle={() => onToggle(k)} />
                 <div className="min-w-0 flex-1 space-y-1.5">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className={`rounded px-1.5 py-0.5 font-mono text-[10px] ${st.cls}`}>{st.tag}</span>

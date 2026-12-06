@@ -6,12 +6,22 @@
  *  - A question climbs one box when you get it (score ≥ 0.8), holds when you get
  *    part of it, and drops to box 0 when you miss it. Box n is due again after
  *    INTERVAL_DAYS[n]. Box ≥ 3 with the last answer right = mastered.
- *  - An ACS knowledge or risk element is mastered when every question that
- *    proves it is mastered and at least one of them is level 2 or 3.
- *  - A flight task's skill elements are mastered by flying: two logged
- *    attempts within the standards in the last 30 days, the latest one clean.
- *  - Top 1% = every oral element mastered, every scenario (level 3) question
- *    mastered, every flown task mastered, and the paperwork done.
+ *  - An ACS knowledge or risk element is mastered when at least one question
+ *    past recall (level 2 or 3) that proves it is mastered and none of its
+ *    questions is currently missed. A sample, not every question: the bank has
+ *    up to 40 questions on one element, and a month allows one solid proof of
+ *    each element, not all forty (the Dec 6 review: requiring every question
+ *    left the bar at about a third after a perfect month).
+ *  - A flight task's skill elements are mastered by flying: logged within the
+ *    standards on two different days in the last 30, the latest one clean, and
+ *    at least one of them within HALF the tolerances — passing is the standard,
+ *    the margin is what top 1% looks like (the DPE review).
+ *  - Top 1% = every oral element mastered, a scenario (level 3) mastered in
+ *    every ACS task, every flown task mastered, two full mock checkrides with
+ *    no unsatisfactory task, and the paperwork done.
+ *  - Study order: reviews when due, then new questions chosen to cover the
+ *    elements nobody has started yet (greedy, checkride order), so a month of
+ *    "Continue" reaches the bar; `pace` says how many new ones a day it takes.
  */
 import { ASEL_TASKS, SEQUENCE, coveredBy, isOralElement, sequenceIndex, taskOf, type AcsTask } from './acs'
 import type { Bank, FlightDrill, FlightRecord, Progress, QRecord, Question } from './types'
@@ -21,6 +31,8 @@ const DAY = 86_400_000
 const RELEARN_MS = 10 * 60_000
 export const PASS = 0.8
 export const FLIGHT_WINDOW_DAYS = 30
+/** The two mock checkrides of the top-1% bar (progress.checks keys). */
+export const MOCK_KEYS = ['mock1-clean', 'mock2-clean']
 
 export function emptyProgress(): Progress {
   return { v: 1, q: {}, flights: {}, checks: {}, checkrideOn: null }
@@ -47,7 +59,7 @@ export function isMastered(rec: QRecord | undefined): boolean {
 export type Status = 'new' | 'learning' | 'solid' | 'mastered'
 export const STATUS_SCORE: Record<Status, number> = { new: 0, learning: 0.33, solid: 0.67, mastered: 1 }
 
-function qStatus(rec: QRecord | undefined): Status {
+export function qStatus(rec: QRecord | undefined): Status {
   if (!rec || rec.hist.length === 0) return 'new'
   if (isMastered(rec)) return 'mastered'
   return (rec.hist[0]?.s ?? 0) >= PASS ? 'solid' : 'learning'
@@ -74,7 +86,7 @@ export function flightStatus(records: FlightRecord[] | undefined, now: number): 
   if (!records?.length) return 'new'
   // Two clean flights means two different days — saving the same flight twice is not two flights.
   const cleanDays = new Set(recent.filter((r) => r.within).map((r) => Math.floor(r.at / DAY)))
-  if (recent[0]?.within && cleanDays.size >= 2) return 'mastered'
+  if (recent[0]?.within && cleanDays.size >= 2 && recent.some((r) => r.within && r.tight)) return 'mastered'
   if (recent.some((r) => r.within)) return 'solid'
   return 'learning'
 }
@@ -87,9 +99,9 @@ export function elementStatus(code: string, task: AcsTask, byEl: Map<string, Que
   if (qs.length === 0) return 'new'
   const st = qs.map((q) => qStatus(p.q[q.id]))
   if (st.every((s) => s === 'new')) return 'new'
-  if (st.every((s) => s === 'mastered') && qs.some((q) => q.level >= 2)) return 'mastered'
-  if (st.every((s) => s === 'mastered' || s === 'solid')) return 'solid'
-  return 'learning'
+  if (st.includes('learning')) return 'learning'
+  if (qs.some((q, i) => q.level >= 2 && st[i] === 'mastered')) return 'mastered'
+  return 'solid'
 }
 
 export interface TaskReadiness {
@@ -132,6 +144,8 @@ export interface TopBar {
   oralElements: { done: number; total: number }
   scenarios: { done: number; total: number }
   flights: { done: number; total: number }
+  /** Full mock checkrides (oral + flight) with no unsatisfactory task — self-reported after the debrief. */
+  mocks: { done: number; total: number }
   paperwork: { done: number; total: number }
 }
 
@@ -154,16 +168,20 @@ export function readiness(bank: Bank[], p: Progress, now: number, paperworkKeys:
     oralTotal += r.oral.total
     if (r.flown) { flyTotal++; if (r.flown === 'mastered') flyDone++ }
   }
-  const scen = questions.filter((q) => q.level === 3)
-  const scenDone = scen.filter((q) => isMastered(p.q[q.id])).length
+  // A scenario mastered in every task: the examiner correlates every task, not every scenario in the bank.
+  const scenTasks = new Set(questions.filter((q) => q.level === 3).flatMap((q) => q.codes.map((c) => taskOf(c)?.code).filter((c): c is string => !!c)))
+  const scenMastered = new Set(questions.filter((q) => q.level === 3 && isMastered(p.q[q.id])).flatMap((q) => q.codes.map((c) => taskOf(c)?.code).filter((c): c is string => !!c)))
+  const scenTotal = ASEL_TASKS.filter((t) => scenTasks.has(t.code)).length
+  const scenDone = ASEL_TASKS.filter((t) => scenMastered.has(t.code)).length
   const top: TopBar = {
     oralElements: { done: oralDone, total: oralTotal },
-    scenarios: { done: scenDone, total: scen.length },
+    scenarios: { done: scenDone, total: scenTotal },
     flights: { done: flyDone, total: flyTotal },
+    mocks: { done: MOCK_KEYS.filter((k) => p.checks[k]).length, total: MOCK_KEYS.length },
     paperwork: { done: paperDone, total: paperworkKeys.length },
     reached: false,
   }
-  top.reached = oralDone === oralTotal && scenDone === scen.length && flyDone === flyTotal && paperDone === paperworkKeys.length && oralTotal > 0
+  top.reached = oralDone === oralTotal && scenDone === scenTotal && flyDone === flyTotal && top.mocks.done === top.mocks.total && paperDone === paperworkKeys.length && oralTotal > 0
   // Weighted the way the day is: the oral and the flight carry it; paperwork is a gate.
   const w = { eligibility: 0.1, oral: 0.45, flight: 0.4, after: 0.05 } as Record<string, number>
   const overall = stages.reduce((a, s) => a + (w[s.key] ?? 0) * s.score, 0)
@@ -179,6 +197,10 @@ export interface SessionOpts {
   /** 'mock' = a DPE-style oral walk; otherwise due reviews first, then new in checkride order. */
   mode?: 'study' | 'mock' | 'weak'
   seed?: number
+  /** Task codes to take new questions from first (today's plan block). */
+  focus?: string[]
+  /** How many NEW questions at most (study mode); reviews fill the rest. */
+  newCap?: number
 }
 
 function inScope(q: Question, scope?: string): boolean {
@@ -198,7 +220,7 @@ function rng(seed: number) {
 
 /** The next batch of questions. Never returns the same question twice. */
 export function nextSession(bank: Bank[], p: Progress, now: number, opts: SessionOpts = {}): Question[] {
-  const size = Math.max(1, Math.min(40, opts.size ?? 12))
+  const size = Math.max(1, Math.min(200, opts.size ?? 12))
   const all = bank.flatMap((b) => b.questions).filter((q) => inScope(q, opts.scope))
   // A mock re-run the same evening asks a different set; study order stays stable through the day.
   const rand = rng(opts.seed ?? (opts.mode === 'mock' ? Math.floor(now / 1000) : Math.floor(now / DAY)))
@@ -216,11 +238,20 @@ export function nextSession(bank: Bank[], p: Progress, now: number, opts: Sessio
         .sort((a, b) => a.w - b.w)
       return ranked[0]?.q
     }
+    // A long mock (the full-oral button, ~40) walks Area I several times over, the way a real
+    // 1.5–3 hour oral digs into each task; a short one asks one per task.
+    const nFlight = size >= 30 ? 8 : 4
+    const rounds = Math.max(1, Math.ceil((size - nFlight) / oralTasks.length))
     for (const t of oralTasks) {
-      const q = pick(all.filter((x) => x.kind === 'oral' && x.codes.some((c) => c.startsWith(t))))
-      if (q) out.push(q)
+      for (let r = 0; r < rounds; r++) {
+        const q = pick(all.filter((x) => x.kind === 'oral' && x.codes.some((c) => c.startsWith(t))))
+        if (q) out.push(q)
+      }
     }
-    for (let i = 0; i < 4; i++) {
+    const oral = out.splice(0, Math.max(0, size - nFlight))
+    out.length = 0
+    out.push(...oral)
+    for (let i = 0; i < nFlight; i++) {
       const t = flightTasks[Math.floor(rand() * flightTasks.length)]
       const q = pick(all.filter((x) => x.codes.some((c) => c.startsWith(t))))
       if (q) out.push(q)
@@ -238,12 +269,99 @@ export function nextSession(bank: Bank[], p: Progress, now: number, opts: Sessio
   const due = all
     .filter((q) => p.q[q.id] && p.q[q.id]!.due <= now)
     .sort((a, b) => p.q[a.id]!.due - p.q[b.id]!.due)
-  const fresh = all
-    .filter((q) => !p.q[q.id])
-    .sort((a, b) => taskOrder(a) - taskOrder(b) || a.level - b.level)
   // Mostly reviews when they are piling up, but always some new ground.
-  const nNew = due.length >= size ? Math.ceil(size / 4) : size - due.length
-  return [...due.slice(0, size - Math.min(nNew, fresh.length)), ...fresh.slice(0, nNew)].slice(0, size)
+  let nNew = due.length >= size ? Math.ceil(size / 4) : size - due.length
+  if (opts.newCap !== undefined) nNew = Math.min(nNew, Math.max(0, opts.newCap))
+  const fresh = freshInOrder(all, bank, p, now, opts.focus ?? [], nNew)
+  return [...due.slice(0, size - fresh.length), ...fresh].slice(0, size)
+}
+
+/** Oral elements not yet mastered and not already on their way (a level-2+ question passed and climbing). */
+function openWork(bank: Bank[], p: Progress, now: number) {
+  const questions = bank.flatMap((b) => b.questions)
+  const byEl = questionsByElement(questions)
+  const open = new Set<string>()
+  for (const t of ASEL_TASKS) for (const e of t.elements) {
+    if (!isOralElement(e, t)) continue
+    if (elementStatus(e.code, t, byEl, p, now) === 'mastered') continue
+    const onTheWay = (byEl.get(e.code) ?? []).some((q) => q.level >= 2 && qStatus(p.q[q.id]) === 'solid')
+    if (!onTheWay) open.add(e.code)
+  }
+  const scenOpen = new Set<string>()
+  for (const t of ASEL_TASKS) {
+    const scen = questions.filter((q) => q.level === 3 && q.codes.some((c) => taskOf(c)?.code === t.code))
+    if (scen.length && !scen.some((q) => ['solid', 'mastered'].includes(qStatus(p.q[q.id])))) scenOpen.add(t.code)
+  }
+  return { open, scenOpen }
+}
+
+const LEVEL_RANK: Record<number, number> = { 2: 0, 3: 1, 1: 2 }
+
+/**
+ * New questions in the order that covers the most ground: questions that start an
+ * element (or a task's scenario) nobody has started, today's focus tasks first,
+ * then checkride order — greedily, so two picks never chase the same element.
+ * Then the rest (recall questions, second proofs) in checkride order.
+ */
+function freshInOrder(pool: Question[], bank: Bank[], p: Progress, now: number, focus: string[], n: number): Question[] {
+  if (n <= 0) return []
+  const { open, scenOpen } = openWork(bank, p, now)
+  const inFocus = (q: Question) => q.codes.some((c) => { const t = taskOf(c); return !!t && focus.includes(t.code) })
+  const fresh = pool.filter((q) => !p.q[q.id])
+    .sort((a, b) => Number(inFocus(b)) - Number(inFocus(a)) || taskOrder(a) - taskOrder(b) || LEVEL_RANK[a.level] - LEVEL_RANK[b.level])
+  const out: Question[] = []
+  const taken = new Set<string>()
+  for (const q of fresh) {
+    if (out.length >= n) break
+    const els = q.level >= 2 ? q.codes.flatMap((c) => coveredBy(c)).filter((e) => open.has(e)) : []
+    const tasks = q.level === 3 ? q.codes.map((c) => taskOf(c)?.code).filter((t): t is string => !!t && scenOpen.has(t)) : []
+    if (!els.length && !tasks.length) continue
+    out.push(q); taken.add(q.id)
+    for (const e of els) open.delete(e)
+    for (const t of tasks) scenOpen.delete(t)
+  }
+  for (const q of fresh) { if (out.length >= n) break; if (!taken.has(q.id)) out.push(q) }
+  return out
+}
+
+/** How many new questions it takes to start every open element and task scenario (greedy cover). */
+export function workLeft(bank: Bank[], p: Progress, now: number): number {
+  const all = bank.flatMap((b) => b.questions)
+  const { open, scenOpen } = openWork(bank, p, now)
+  let n = 0
+  for (const q of all.filter((x) => !p.q[x.id]).sort((a, b) => taskOrder(a) - taskOrder(b) || LEVEL_RANK[a.level] - LEVEL_RANK[b.level])) {
+    if (!open.size && !scenOpen.size) break
+    const els = q.level >= 2 ? q.codes.flatMap((c) => coveredBy(c)).filter((e) => open.has(e)) : []
+    const tasks = q.level === 3 ? q.codes.map((c) => taskOf(c)?.code).filter((t): t is string => !!t && scenOpen.has(t)) : []
+    if (!els.length && !tasks.length) continue
+    n++
+    for (const e of els) open.delete(e)
+    for (const t of tasks) scenOpen.delete(t)
+  }
+  return n
+}
+
+/** Local calendar day (YYYY-MM-DD) of an epoch ms. */
+export function localDay(ms: number): string {
+  const d = new Date(ms)
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
+/** Answers given today, new questions started today, and the run of study days ending today (or yesterday). */
+export function dayStats(p: Progress, now: number): { answeredToday: number; newToday: number; streak: number } {
+  const today = localDay(now)
+  let answeredToday = 0, newToday = 0
+  const days = new Set<string>()
+  for (const rec of Object.values(p.q)) {
+    for (const h of rec.hist) { const d = localDay(h.at); days.add(d); if (d === today) answeredToday++ }
+    const first = rec.hist[rec.hist.length - 1]
+    if (first && rec.hist.length < 8 && localDay(first.at) === today) newToday++
+  }
+  let streak = 0
+  const cur = new Date(now)
+  if (!days.has(today)) cur.setDate(cur.getDate() - 1)
+  while (days.has(localDay(cur.getTime()))) { streak++; cur.setDate(cur.getDate() - 1) }
+  return { answeredToday, newToday, streak }
 }
 
 /** Questions due now, and new ones not yet seen — for the home screen. */
@@ -258,17 +376,21 @@ export function counts(bank: Bank[], p: Progress, now: number) {
 }
 
 /**
- * The pace to the checkride date: questions not yet mastered spread over the
- * days left, with the last two days kept for review only.
+ * The pace to the checkride date: the new questions it takes to start every open
+ * element and task scenario, spread over the days that still leave room to master
+ * them (a question needs three passes: day 0, day 1, day 4 — so the last new ones
+ * go in five days before the ride). Reviews come on top, about two per new one.
  */
-export function pace(bank: Bank[], p: Progress, now: number): { daysLeft: number; perDay: number } | null {
+export interface Pace { daysLeft: number; newPerDay: number; workLeft: number; answersPerDay: number; behind: boolean }
+export function pace(bank: Bank[], p: Progress, now: number): Pace | null {
   if (!p.checkrideOn || !/^\d{4}-\d{2}-\d{2}$/.test(p.checkrideOn)) return null
   const day = Date.parse(`${p.checkrideOn}T12:00:00`)
   if (!Number.isFinite(day)) return null
   const daysLeft = Math.ceil((day - now) / DAY)
-  const left = bank.flatMap((b) => b.questions).filter((q) => !isMastered(p.q[q.id])).length
-  const studyDays = Math.max(1, daysLeft - 2)
-  return { daysLeft, perDay: daysLeft <= 0 ? 0 : Math.ceil(left / studyDays) }
+  const left = workLeft(bank, p, now)
+  const room = daysLeft - 5
+  const newPerDay = left === 0 || daysLeft <= 0 ? 0 : room >= 1 ? Math.ceil(left / room) : left
+  return { daysLeft, newPerDay, workLeft: left, answersPerDay: newPerDay * 3, behind: room < 1 && left > 0 }
 }
 
 /** The drill for a task, if the bank has one. */
@@ -311,7 +433,7 @@ export function cleanProgress(input: unknown): Progress {
         if (!Number.isFinite(at)) return []
         const slipped = Array.isArray(rr.slipped) ? (rr.slipped as unknown[]).filter((x): x is string => typeof x === 'string' && /^PA\.[IVX]+\.[A-Z]\.S\d+[a-z]?$/.test(x)).slice(0, 20) : undefined
         const note = typeof rr.note === 'string' ? rr.note.slice(0, 280) : undefined
-        return [{ at, within: rr.within === true, ...(slipped?.length ? { slipped } : {}), ...(note ? { note } : {}) }]
+        return [{ at, within: rr.within === true, ...(rr.within === true && rr.tight === true ? { tight: true } : {}), ...(slipped?.length ? { slipped } : {}), ...(note ? { note } : {}) }]
       })
     }
   }
@@ -319,6 +441,13 @@ export function cleanProgress(input: unknown): Progress {
     for (const [k, v] of Object.entries(o.checks as Record<string, unknown>)) if (/^[a-z0-9:-]{1,80}$/.test(k) && v === true) p.checks[k] = true
   }
   if (typeof o.checkrideOn === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(o.checkrideOn)) p.checkrideOn = o.checkrideOn
+  if (o.notes && typeof o.notes === 'object') {
+    const notes: Record<string, string> = {}
+    for (const [id, v] of Object.entries(o.notes as Record<string, unknown>).slice(0, 2000)) {
+      if (/^[a-z0-9-]{1,80}$/.test(id) && typeof v === 'string' && v.trim()) notes[id] = v.slice(0, 500)
+    }
+    if (Object.keys(notes).length) p.notes = notes
+  }
   if (typeof o.planFrom === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(o.planFrom)) p.planFrom = o.planFrom
   return p
 }

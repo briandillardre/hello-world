@@ -60,7 +60,7 @@ export function AcsMap({ rd, onOpen, onPapers }: { rd: Readiness; onOpen: (code:
                       className={`relative rounded-2xl border p-3 text-left min-h-[84px] transition-colors hover:border-sky-500 ${tone(r.score)}`}>
                       <span className="flex items-center justify-between gap-2">
                         <span className="font-mono text-[11px] text-fuchsia-300">{i + 1}. {code.slice(3)}</span>
-                        {r.flown && <span title={`Flown: ${STATUS_STYLE[r.flown].label}`} className={`h-2.5 w-2.5 rounded-full ${STATUS_STYLE[r.flown].dot}`} />}
+                        {r.flown && <span title={`Flown: ${STATUS_STYLE[r.flown].label}`} className={`h-2.5 w-2.5 rounded-full ${STATUS_STYLE[r.flown].dot}`}><span className="sr-only">Flown: {STATUS_STYLE[r.flown].label}</span></span>}
                       </span>
                       <span className="mt-1 block text-[13.5px] font-semibold leading-snug text-slate-100">{r.task.title}</span>
                       <span className="mt-2 block"><Bar done={r.score} total={1} tone={r.score >= 0.9 ? 'bg-emerald-400' : r.score >= 0.6 ? 'bg-amber-400' : 'bg-sky-400'} /></span>
@@ -77,10 +77,10 @@ export function AcsMap({ rd, onOpen, onPapers }: { rd: Readiness; onOpen: (code:
 }
 
 function Dot({ s }: { s: Status }) {
-  return <span title={STATUS_STYLE[s].label} className={`mt-1.5 inline-block h-2.5 w-2.5 shrink-0 rounded-full ${STATUS_STYLE[s].dot}`} />
+  return <span title={STATUS_STYLE[s].label} className={`mt-1.5 inline-block h-2.5 w-2.5 shrink-0 rounded-full ${STATUS_STYLE[s].dot}`}><span className="sr-only">{STATUS_STYLE[s].label}: </span></span>
 }
 
-export function TaskView({ code, banks, p, rd, byEl, onBack, onQuiz, onLog, onOpen }: {
+export function TaskView({ code, banks, p, rd, byEl, onBack, onQuiz, onLog, onDeleteLog, onOpen }: {
   code: string
   banks: Bank[]
   p: Progress
@@ -89,6 +89,7 @@ export function TaskView({ code, banks, p, rd, byEl, onBack, onQuiz, onLog, onOp
   onBack: () => void
   onQuiz: (scope: string, title: string) => void
   onLog: (code: string, rec: FlightRecord) => void
+  onDeleteLog: (code: string, at: number) => void
   onOpen: (code: string) => void
 }) {
   const task = taskOf(code) as AcsTask
@@ -118,8 +119,8 @@ export function TaskView({ code, banks, p, rd, byEl, onBack, onQuiz, onLog, onOp
       </div>
       <div className="flex flex-wrap gap-2">
         <button type="button" disabled={qCount === 0} onClick={() => onQuiz(code, `${code.slice(3)} · ${task.title}`)}
-          className="rounded-xl bg-sky-500 px-4 py-2.5 font-semibold text-slate-950 min-h-[44px] disabled:opacity-40">Quiz this task{qCount ? ` · ${qCount}` : ''}</button>
-        {r?.flown && <button type="button" onClick={() => document.getElementById('log')?.scrollIntoView({ behavior: 'smooth' })} className="rounded-xl border border-slate-700 px-4 py-2.5 text-slate-200 min-h-[44px]">Log a flight</button>}
+          className="rounded-xl bg-sky-500 px-4 py-2.5 font-semibold text-slate-950 min-h-[44px] disabled:opacity-40">Quiz this task{qCount ? <span className="font-normal"> · {qCount} in the bank</span> : ''}</button>
+        {r?.flown && <button type="button" onClick={() => document.getElementById('log')?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })} className="rounded-xl border border-slate-700 px-4 py-2.5 text-slate-200 min-h-[44px]">Log a flight</button>}
       </div>
 
       <Card>
@@ -153,7 +154,7 @@ export function TaskView({ code, banks, p, rd, byEl, onBack, onQuiz, onLog, onOp
                 <>
                   <Dot s={s} />
                   <span className="min-w-0 flex-1">
-                    <span className="font-mono text-[11px] text-slate-500 mr-1.5">{e.kind}{e.n}{e.sub ?? ''}</span>
+                    <span className="font-mono text-[11px] text-slate-400 mr-1.5">{e.kind}{e.n}{e.sub ?? ''}</span>
                     <span className="text-[13.5px] text-slate-200">{e.text}</span>
                     {tol.length > 0 && <span className="mt-1 flex flex-wrap gap-1">{tol.map((t, i) => <span key={i} className="rounded bg-emerald-950 border border-emerald-800 px-1.5 py-0.5 font-mono text-[11px] text-emerald-200">{t}</span>)}</span>}
                   </span>
@@ -190,14 +191,14 @@ export function TaskView({ code, banks, p, rd, byEl, onBack, onQuiz, onLog, onOp
         </Card>
       )}
 
-      {r?.flown && <FlightLog code={code} task={task} records={p.flights[code] ?? []} onLog={onLog} />}
+      {r?.flown && <FlightLog code={code} task={task} records={p.flights[code] ?? []} onLog={onLog} onDelete={onDeleteLog} />}
 
       <Card>
         <p className="text-[12px] font-mono uppercase tracking-[0.12em] text-slate-400 mb-1.5">The ACS lists these references</p>
         <div className="flex flex-wrap gap-1.5">
           {parseAcsReferences(task.references).map((x, i) => x.url
-            ? <a key={i} href={x.url} target="_blank" rel="noreferrer" className="rounded-full border border-sky-800 bg-sky-950/60 px-2 py-0.5 text-[11.5px] font-mono text-sky-300">{x.label} ↗</a>
-            : <span key={i} className="rounded-full border border-slate-700 px-2 py-0.5 text-[11.5px] font-mono text-slate-400">{x.label}</span>)}
+            ? <a key={i} href={x.url} target="_blank" rel="noreferrer" className="inline-flex min-h-[36px] items-center rounded-full border border-sky-800 bg-sky-950/60 px-2.5 py-1 text-[11.5px] font-mono text-sky-300">{x.label} ↗</a>
+            : <span key={i} className="inline-flex min-h-[36px] items-center rounded-full border border-slate-700 px-2.5 py-1 text-[11.5px] font-mono text-slate-300">{x.label}</span>)}
         </div>
         {task.notes.length > 0 && (
           <details className="mt-3">
@@ -216,60 +217,78 @@ export function TaskView({ code, banks, p, rd, byEl, onBack, onQuiz, onLog, onOp
   )
 }
 
-function FlightLog({ code, task, records, onLog }: { code: string; task: AcsTask; records: FlightRecord[]; onLog: (code: string, rec: FlightRecord) => void }) {
-  const [within, setWithin] = useState<boolean | null>(null)
+type Mark = 'no' | 'yes' | 'tight'
+
+function FlightLog({ code, task, records, onLog, onDelete }: { code: string; task: AcsTask; records: FlightRecord[]; onLog: (code: string, rec: FlightRecord) => void; onDelete: (code: string, at: number) => void }) {
+  const [mark, setMark] = useState<Mark | null>(null)
   const [slipped, setSlipped] = useState<Set<string>>(new Set())
   const [note, setNote] = useState('')
+  const today = new Date().toLocaleDateString('en-CA')
+  const [day, setDay] = useState(today)
   const status = flightStatus(records, Date.now())
   const standards = standardsOf(task)
+  const words = (c: string) => standards.find((e) => e.code === c)?.text ?? c.split('.').pop()
   function save() {
-    if (within === null) return
-    onLog(code, { at: Date.now(), within, ...(!within && slipped.size ? { slipped: Array.from(slipped) } : {}), ...(note.trim() ? { note: note.trim().slice(0, 280) } : {}) })
-    setWithin(null); setSlipped(new Set()); setNote('')
+    if (mark === null) return
+    const at = day === today ? Date.now() : new Date(`${day}T12:00:00`).getTime()
+    onLog(code, { at, within: mark !== 'no', ...(mark === 'tight' ? { tight: true } : {}), ...(mark === 'no' && slipped.size ? { slipped: Array.from(slipped) } : {}), ...(note.trim() ? { note: note.trim().slice(0, 280) } : {}) })
+    setMark(null); setSlipped(new Set()); setNote(''); setDay(today)
   }
+  const opt = (k: Mark, label: string, on: string) => (
+    <button type="button" role="radio" aria-checked={mark === k} onClick={() => setMark(k)} className={`rounded-xl border px-2 py-2.5 min-h-[44px] text-[13.5px] ${mark === k ? on : 'border-slate-700 text-slate-300'}`}>{label}</button>
+  )
   return (
     <div id="log" className="scroll-mt-4">
       <Card>
         <div className="flex items-center justify-between gap-2 mb-2">
-          <p className="text-[12px] font-mono uppercase tracking-[0.12em] text-slate-400">Your flights on this task</p>
+          <p className="text-[12px] font-mono uppercase tracking-[0.12em] text-slate-300">Your flights on this task</p>
           <span className={`text-[12px] ${STATUS_STYLE[status].text}`}>{STATUS_STYLE[status].label}</span>
         </div>
-        <p className="text-[12.5px] text-slate-400 mb-2">Ready means flown within the standard on two different days in the last 30, the newest flight included. Let your instructor call it.</p>
-        <div className="grid grid-cols-2 gap-2">
-          <button type="button" aria-pressed={within === true} onClick={() => setWithin(true)} className={`rounded-xl border px-3 py-2.5 min-h-[44px] text-[14px] ${within === true ? 'border-emerald-500 bg-emerald-950/50 text-emerald-100' : 'border-slate-700 text-slate-300'}`}>Within standards</button>
-          <button type="button" aria-pressed={within === false} onClick={() => setWithin(false)} className={`rounded-xl border px-3 py-2.5 min-h-[44px] text-[14px] ${within === false ? 'border-rose-500 bg-rose-950/40 text-rose-100' : 'border-slate-700 text-slate-300'}`}>Not yet</button>
+        <p className="text-[12.5px] text-slate-300 mb-2">Ready means flown to the standard on two different days in the last 30, the newest flight included, and at least once inside half the tolerances. Let your instructor call it.</p>
+        <div role="radiogroup" aria-label="How did it go?" className="grid grid-cols-3 gap-2">
+          {opt('no', 'Not yet', 'border-rose-500 bg-rose-950/40 text-rose-100')}
+          {opt('yes', 'Standard', 'border-emerald-500 bg-emerald-950/50 text-emerald-100')}
+          {opt('tight', '½ tolerance', 'border-fuchsia-400 bg-fuchsia-950/50 text-fuchsia-100')}
         </div>
-        {within === false && standards.length > 0 && (
+        {mark === 'no' && standards.length > 0 && (
           <div className="mt-2">
-            <p className="text-[12px] text-slate-400 mb-1">What slipped?</p>
+            <p className="text-[12px] text-slate-300 mb-1">What slipped?</p>
             <div className="flex flex-wrap gap-1.5">
               {standards.map((e) => {
                 const on = slipped.has(e.code)
                 return (
                   <button key={e.code} type="button" aria-pressed={on} onClick={() => setSlipped((s) => { const x = new Set(s); if (x.has(e.code)) x.delete(e.code); else x.add(e.code); return x })}
-                    className={`rounded-lg border px-2 py-1.5 text-left text-[12.5px] max-w-full ${on ? 'border-rose-500 bg-rose-950/40 text-rose-100' : 'border-slate-700 text-slate-300'}`}>
-                    <span className="font-mono text-slate-500 mr-1">S{e.n}{e.sub ?? ''}</span>{e.text.length > 70 ? e.text.slice(0, 68) + '…' : e.text}
+                    className={`rounded-lg border px-2 py-1.5 text-left text-[12.5px] max-w-full min-h-[40px] ${on ? 'border-rose-500 bg-rose-950/40 text-rose-100' : 'border-slate-700 text-slate-300'}`}>
+                    <span className="font-mono text-slate-400 mr-1">S{e.n}{e.sub ?? ''}</span>{e.text.length > 70 ? e.text.slice(0, 68) + '…' : e.text}
                   </button>
                 )
               })}
             </div>
           </div>
         )}
-        {within !== null && (
+        {mark !== null && (
           <>
-            <textarea value={note} onChange={(e) => setNote(e.target.value)} maxLength={280} rows={2} placeholder="A note for next time (optional)"
-              className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-950 p-2 text-[16px] sm:text-[14px] text-slate-100 placeholder:text-slate-500" />
+            <label className="mt-2 flex flex-col gap-1 text-[12px] text-slate-300">
+              Flown on
+              <input type="date" value={day} max={today} onChange={(e) => setDay(e.target.value || today)}
+                className="w-fit rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-[16px] text-slate-100 [color-scheme:dark] min-h-[44px]" />
+            </label>
+            <textarea value={note} onChange={(e) => setNote(e.target.value)} maxLength={280} rows={2} placeholder="A note for next time (optional)" aria-label="Note"
+              className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-950 p-2 text-[16px] sm:text-[14px] text-slate-100 placeholder:text-slate-400" />
             <button type="button" onClick={save} className="mt-2 w-full rounded-xl bg-sky-500 px-4 py-2.5 font-semibold text-slate-950 min-h-[44px]">Save this flight</button>
           </>
         )}
         {records.length > 0 && (
-          <ul className="mt-3 space-y-1 text-[12.5px] text-slate-400">
-            {records.slice(0, 6).map((x, i) => (
-              <li key={i}>
-                <span className={x.within ? 'text-emerald-300' : 'text-rose-300'}>{x.within ? '✓' : '✕'}</span>{' '}
-                {new Date(x.at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
-                {x.slipped?.length ? ` · slipped ${x.slipped.map((c) => c.split('.').pop()).join(', ')}` : ''}
-                {x.note ? ` · ${x.note}` : ''}
+          <ul className="mt-3 space-y-1 text-[12.5px] text-slate-300">
+            {records.slice(0, 8).map((x) => (
+              <li key={x.at} className="flex items-start gap-2">
+                <span className="min-w-0 flex-1">
+                  <span className={x.tight ? 'text-fuchsia-300' : x.within ? 'text-emerald-300' : 'text-rose-300'}>{x.tight ? '½' : x.within ? '✓' : '✕'}</span>{' '}
+                  {new Date(x.at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
+                  {x.slipped?.length ? ` · slipped: ${x.slipped.map(words).join('; ')}` : ''}
+                  {x.note ? ` · ${x.note}` : ''}
+                </span>
+                <button type="button" onClick={() => onDelete(code, x.at)} aria-label={`Delete the ${new Date(x.at).toLocaleDateString()} entry`} className="-my-2 grid h-10 w-10 shrink-0 place-items-center rounded-lg text-slate-400 hover:text-rose-300">✕</button>
               </li>
             ))}
           </ul>

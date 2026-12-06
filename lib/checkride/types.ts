@@ -166,6 +166,8 @@ export interface Progress {
   flights: Record<string, FlightRecord[]>
   /** Paperwork / professionalism checklist ticks. */
   checks: Record<string, boolean>
+  /** The learner's own note per question id (≤ 500 characters). */
+  notes?: Record<string, string>
   /** Optional checkride date (YYYY-MM-DD) to pace the plan. */
   checkrideOn?: string | null
   /** The day the plan was laid out (YYYY-MM-DD) — set with the date, so day 1 stays day 1. */
@@ -185,6 +187,8 @@ export interface FlightRecord {
   at: number
   /** Within the ACS standards for the whole task? */
   within: boolean
+  /** Within HALF the ACS tolerances (e.g. ±50 ft on steep turns) — the top-1% margin. */
+  tight?: boolean
   /** Which skill elements slipped, e.g. ['PA.V.A.S5']. */
   slipped?: string[]
   note?: string

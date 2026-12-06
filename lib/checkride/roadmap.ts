@@ -431,7 +431,7 @@ export const ROADMAP: RoadNode[] = [
         text: 'Added privileges, each by training and an endorsement',
         detail: [
           'Class B, C and D airspace and towered airports (61.325)',
-          'Airplanes with a VH above 87 knots CAS (61.327(b))',
+          'Airplanes by top speed in level flight (VH): one endorsement for 87 knots CAS or less, another for more than 87 (61.327)',
           'Night: 3 hours of night training with a cross-country and 10 full-stop night landings (61.329)',
           'Retractable gear, or a manual controllable-pitch propeller (61.331)',
         ],
@@ -496,7 +496,7 @@ export const ROADMAP: RoadNode[] = [
       { kind: 'language', text: 'Read, speak, write and understand English', refs: [{ k: 'cfr', s: '107.61(b)' }] },
       {
         kind: 'knowledge',
-        text: 'Pass the initial knowledge test — or, holding a part 61 pilot certificate with a current flight review, complete the FAA’s online training',
+        text: 'Pass the initial knowledge test — or, holding a part 61 pilot certificate (not a student pilot certificate) with a current flight review, complete the FAA’s online training',
         refs: [{ k: 'cfr', s: '107.61(d)' }, { k: 'cfrPart', p: '107' }],
       },
       { kind: 'currency', text: 'Recurrent training every 24 calendar months', refs: [{ k: 'cfr', s: '107.65' }] },
