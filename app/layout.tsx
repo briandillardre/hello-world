@@ -90,10 +90,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         />
         {/* One-time cleanup: kill any stale service worker / cache left on a
             device by an earlier PWA build, which can keep serving an old app
-            shell even after new deploys. Harmless when there's nothing to clear. */}
+            shell even after new deploys. Harmless when there's nothing to clear.
+            The one exception is Checkride Ready's own offline worker (scope
+            /checkride, caches named checkride-*): network-first, so it never
+            serves a stale page while online. */}
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{if('serviceWorker'in navigator){navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){r.unregister()})}).catch(function(){})}if(typeof caches!=='undefined'&&caches.keys){caches.keys().then(function(ks){ks.forEach(function(k){caches.delete(k)})}).catch(function(){})}}catch(e){}})();`,
+            __html: `(function(){try{if('serviceWorker'in navigator){navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){if((r.scope||'').indexOf('/checkride')<0)r.unregister()})}).catch(function(){})}if(typeof caches!=='undefined'&&caches.keys){caches.keys().then(function(ks){ks.forEach(function(k){if(k.indexOf('checkride-')!==0)caches.delete(k)})}).catch(function(){})}}catch(e){}})();`,
           }}
         />
       </head>

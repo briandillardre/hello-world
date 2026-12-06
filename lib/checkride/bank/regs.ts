@@ -5,6 +5,12 @@
  * Every rule here was checked against eCFR as of 2026-12-03, the FAA's HTML
  * AIM, the PHAK (FAA-H-8083-25C), AC 61-142, AC 91-67A and the FAA Chart
  * Users' Guide. Airplane numbers are never stated: they come from the POH.
+ *
+ * Re-audited Dec 6 2026 against eCFR (version date 2026-12-03). 91.403,
+ * 91.405 and 91.409 are written as in effect today: the maintenance rule
+ * published Nov 10 2026 (91 FR 72397, "Inspection Programs for Single-Engine
+ * Turbine-Powered Airplanes and Unmanned Aircraft") takes effect Jan 11 2027
+ * and is not reflected here; re-check those answers after that date.
  */
 import type { Bank, Question, Primer, Ref } from '../types'
 
@@ -29,7 +35,7 @@ const pilotQualifications: Question[] = [
     codes: ['PA.I.A.K2'],
     level: 2,
     q: "What are the privileges and limitations of your private pilot certificate?",
-    answer: "I can act as PIC of an aircraft I'm rated for, carry passengers, and fly day or night VFR. I can't act as PIC for compensation or hire, and I can't carry passengers or property for compensation or hire. 61.113 lists the only exceptions: I can fly in connection with a business when the flight is only incidental to it and carries no paying passengers or property; I must pay at least my pro rata share of fuel, oil, airport expenditures or rental fees when I share costs with passengers; I can fly a charitable, nonprofit or community event flight under 91.146, which needs 500 hours; I can be reimbursed for fuel, oil, airport fees or rental on a search-and-location flight sanctioned by an agency or search organization; with 200 hours I can demonstrate an airplane to a buyer as a salesman; and I can tow a glider if I meet 61.69. On top of that come currency, the medical, any endorsements, and the airplane's own limitations.",
+    answer: "I can act as PIC of an aircraft I'm rated for, carry passengers, and fly day or night VFR. I can't act as PIC for compensation or hire, and I can't carry passengers or property for compensation or hire. The exceptions are the ones 61.113 lists, and in an airplane they are: I can fly in connection with a business when the flight is only incidental to it and carries no paying passengers or property; I must pay at least my pro rata share of fuel, oil, airport expenditures or rental fees when I share costs with passengers; I can fly a charitable, nonprofit or community event flight under 91.146, which needs 500 hours; I can be reimbursed for fuel, oil, airport fees or rental on a search-and-location flight sanctioned by an agency or search organization; with 200 hours I can demonstrate an airplane to a buyer as a salesman; and I can tow a glider if I meet 61.69. On top of that come currency, the medical, any endorsements, and the airplane's own limitations.",
     keyPoints: [
       "No PIC for compensation or hire; no carrying passengers or property for hire (61.113(a))",
       "Business-incidental flying with no paying passengers or property (61.113(b))",
@@ -1380,7 +1386,7 @@ const airworthiness: Question[] = [
   {
     id: 'rg-ntsb-reporting',
     kind: 'oral',
-    codes: ['PA.III.A.K8', 'PA.I.B.K1e'],
+    codes: ['PA.III.A.K8'],
     level: 2,
     q: "What does NTSB Part 830 require after an accident or serious incident?",
     answer: "Start with the definitions in 830.2. An aircraft accident is an occurrence between the time anyone boards with the intention of flight and the time everyone has disembarked, in which someone suffers death or serious injury, or the aircraft receives substantial damage. Serious injury includes hospitalization for more than 48 hours starting within 7 days, a fracture of any bone except simple fractures of fingers, toes or nose, severe hemorrhage or nerve, muscle or tendon damage, injury to an internal organ, and second- or third-degree burns or any burns over more than 5 percent of the body. Substantial damage affects structural strength, performance or flight characteristics and would normally need major repair; it excludes things like damage to only one engine, bent fairings or cowling, dented skin, small punctures, ground damage to propeller blades, and damage to landing gear, wheels, tires, flaps, brakes or wingtips. 830.5: the operator notifies the NTSB immediately, by the fastest means, after an accident, after a listed serious incident such as a flight control system failure, a crewmember unable to perform duties, an in-flight fire, a midair collision, or property damage over $25,000, or when an aircraft is overdue and believed to have had an accident. 830.15: a written report within 10 days after an accident, or after 7 days if an overdue aircraft is still missing; for a serious incident, only if the NTSB asks. The wreckage and records are preserved until the Board releases them.",

@@ -72,26 +72,26 @@ export function RefChip({ r }: { r: Ref }) {
     <span className="inline-flex flex-col max-w-full">
       <span className="inline-flex items-center gap-2">
         {r.k === 'acs' && /^PA\.[IVX]+\.[A-Z]/.test(r.code) ? (
-          <a href={`#task-${r.code.split('.').slice(0, 3).join('-')}`} className="inline-flex min-h-[30px] items-center rounded-full border border-fuchsia-800 bg-fuchsia-950/50 px-2.5 py-1 text-[11.5px] font-mono text-fuchsia-300 hover:bg-fuchsia-900/50">{refLabel(r)} ›</a>
+          <a href={`#task-${r.code.split('.').slice(0, 3).join('-')}`} className="inline-flex min-h-[36px] items-center rounded-full border border-fuchsia-800 bg-fuchsia-950/50 px-2.5 py-1 text-[11.5px] font-mono text-fuchsia-300 hover:bg-fuchsia-900/50">{refLabel(r)} ›</a>
         ) : url ? (
-          <a href={url} target="_blank" rel="noreferrer" className="inline-flex min-h-[30px] items-center rounded-full border border-sky-800 bg-sky-950/60 px-2.5 py-1 text-[11.5px] font-mono text-sky-300 hover:bg-sky-900/60">{refLabel(r)} ↗</a>
+          <a href={url} target="_blank" rel="noreferrer" className="inline-flex min-h-[36px] items-center rounded-full border border-sky-800 bg-sky-950/60 px-2.5 py-1 text-[11.5px] font-mono text-sky-300 hover:bg-sky-900/60">{refLabel(r)} ↗</a>
         ) : (
-          <span className="inline-flex min-h-[30px] items-center rounded-full border border-fuchsia-800 bg-fuchsia-950/50 px-2.5 py-1 text-[11.5px] font-mono text-fuchsia-300">{refLabel(r)}</span>
+          <span className="inline-flex min-h-[36px] items-center rounded-full border border-fuchsia-800 bg-fuchsia-950/50 px-2.5 py-1 text-[11.5px] font-mono text-fuchsia-300">{refLabel(r)}</span>
         )}
         {(live || open) && (
-          <button type="button" onClick={toggle} aria-expanded={open} className="rounded-full px-2.5 py-1 text-[11.5px] text-slate-400 hover:text-slate-200 min-h-[32px]">
+          <button type="button" onClick={toggle} aria-expanded={open} aria-label={`${open ? 'Hide' : 'Read'} ${refLabel(r)}`} className="rounded-full px-2.5 py-1 text-[11.5px] text-slate-300 hover:text-slate-100 min-h-[36px]">
             {open ? 'Hide' : 'Read'}
           </button>
         )}
       </span>
       {open && (
         <span ref={box} className="relative mt-1 block rounded-lg border border-slate-800 bg-slate-900 p-2 text-[12.5px] leading-relaxed text-slate-300 max-h-72 overflow-auto">
-          {err ? <span className="text-rose-300">{err}</span> : !text ? <span className="text-slate-500">Loading today’s text from eCFR…</span> : (
+          {err ? <span className="text-rose-300">{err}</span> : !text ? <span className="text-slate-400">Loading today’s text from eCFR…</span> : (
             <>
               <span className="block font-semibold text-slate-100">{text.title}</span>
               {text.paragraphs.map((p, i) => <span key={i} data-i={i} className={`mt-1 block ${i === target ? 'rounded bg-sky-950/70 px-1 text-slate-100' : ''}`}>{p}</span>)}
               {text.more && <a href={text.url} target="_blank" rel="noreferrer" className="mt-1 block text-sky-300 underline">The section continues on eCFR ↗</a>}
-              <span className="mt-2 block text-[11px] text-slate-500">eCFR, current as of {text.asOf}</span>
+              <span className="mt-2 block text-[11px] text-slate-400">eCFR, current as of {text.asOf}</span>
             </>
           )}
         </span>
@@ -102,6 +102,16 @@ export function RefChip({ r }: { r: Ref }) {
 
 export function Refs({ refs }: { refs: Ref[] }) {
   return <div className="flex flex-wrap gap-1.5">{refs.map((r, i) => <RefChip key={`${i}:${JSON.stringify(r)}`} r={r} />)}</div>
+}
+
+/** A done-checkbox with a 44 px hit area and a name that says what it ticks. */
+export function Tick({ on, label, onToggle }: { on: boolean; label: string; onToggle: () => void }) {
+  return (
+    <button type="button" aria-pressed={on} aria-label={`${on ? 'Done' : 'Not done'}: ${label}`} onClick={onToggle}
+      className="grid h-11 w-11 shrink-0 place-items-center rounded-xl">
+      <span aria-hidden className={`grid h-7 w-7 place-items-center rounded-lg border ${on ? 'border-emerald-400 bg-emerald-400 text-slate-950' : 'border-slate-500'}`}>{on ? '✓' : ''}</span>
+    </button>
+  )
 }
 
 export function Card({ children, className = '' }: { children: React.ReactNode; className?: string }) {

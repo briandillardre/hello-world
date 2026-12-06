@@ -46,7 +46,7 @@ const weather: Question[] = [
       'What does 91.103 require you to know before a cross-country?',
       'If your app and the briefer disagree, which do you trust?',
     ],
-    refs: [aim('7-1-2'), aim('7-1-5'), ac('91-92'), aim('7-1-9'), cfr('91.103')],
+    refs: [aim('7-1-1'), aim('7-1-2'), aim('7-1-5'), ac('91-92'), aim('7-1-9'), cfr('91.103')],
   },
   {
     id: 'wx-c-briefing-types',
@@ -114,7 +114,7 @@ const weather: Question[] = [
   {
     id: 'wx-c-metar-decode',
     kind: 'oral',
-    codes: ['PA.I.C.K2a', 'PA.I.C.S2', 'PA.I.E.K4'],
+    codes: ['PA.I.C.K2a', 'PA.I.C.S3', 'PA.I.E.K4'],
     level: 3,
     setup: "Your destination is a towered airport with a Class D surface area. Its METAR:\nMETAR KDST 061753Z AUTO 21012G22KT 3SM -RA BR BKN008 OVC015 12/11 A2981 RMK AO2",
     q: "Decode it. Can you land there VFR?",
@@ -295,7 +295,7 @@ const weather: Question[] = [
     codes: ['PA.I.C.K2b', 'PA.I.C.R2b'],
     level: 2,
     q: "How do you use a ceiling and visibility analysis like the CVA, and what are its limits?",
-    answer: "It shows current ceiling and visibility as flight categories over an area, so at a glance I see where VFR, MVFR, IFR and LIFR are between my departure and destination, not just at the airports. Its limits: it's built from observations, so between stations it's an estimate; and it's a snapshot of now, not a forecast. I use it to see where to look harder, then confirm with METARs and PIREPs for now, and the GFA and TAFs for the time I'll actually be there.",
+    answer: "It shows current ceiling and visibility as flight categories over an area, so at a glance I see where VFR, MVFR, IFR and LIFR are between my departure and destination, not just at the airports. The ACS calls it the CVA; on aviationweather.gov I get the same picture from the GFA's ceiling and visibility (CIG/VIS) display. Its limits: an analysis is built from observations, so between stations it's an estimate; and it's a snapshot of now, not a forecast. I use it to see where to look harder, then confirm with METARs and PIREPs for now, and the GFA forecast and TAFs for the time I'll actually be there.",
     keyPoints: [
       'Current ceiling and visibility shown as flight categories',
       'Fills in the picture between reporting stations',
@@ -303,7 +303,7 @@ const weather: Question[] = [
       'A snapshot, not a forecast',
       'Confirm with METARs, PIREPs, GFA and TAFs',
     ],
-    refs: [aim('7-1-7'), ac('91-92')],
+    refs: [aim('7-1-7'), aim('7-1-4'), ac('91-92')],
   },
   {
     id: 'wx-c-gfa',
@@ -329,7 +329,7 @@ const weather: Question[] = [
     q: "Winds and temperatures aloft for a station at 1,200 feet elevation:\nFT  3000    6000    9000    12000\nABC 2309 2516+11 2621+05 2729-02\nWhat is the forecast at 9,000 feet?",
     choices: ['260° true at 21 knots, +5 °C', '260° magnetic at 21 knots, -5 °C', '210° true at 26 knots, +5 °C', '260° true at 21 knots, +5 °F'],
     answer: 0,
-    why: "Each group is direction in tens of degrees true, speed in knots, then temperature in Celsius: 2621+05 is 260° at 21 knots, +5 °C. The 3,000-foot group has no temperature because temperatures are not forecast within 2,500 feet of the station's elevation.",
+    why: "Each group is direction in tens of degrees true, speed in knots, then temperature in Celsius: 2621+05 is 260° at 21 knots, +5 °C. The 3,000-foot group has no temperature: the FB never gives a temperature at the 3,000-foot level, and temperatures are not forecast within 2,500 feet of the station's elevation anyway. Winds are left out only within 1,500 feet of the station, so this station still gets a 3,000-foot wind.",
     refs: [awh('Ch 27 Forecasts')],
   },
   {
@@ -458,15 +458,15 @@ const weather: Question[] = [
     codes: ['PA.I.C.K2g', 'PA.I.C.K3h'],
     level: 2,
     q: "What is a convective SIGMET, and what does it imply?",
-    answer: "It's issued for the contiguous U.S. for severe thunderstorms (surface winds of 50 knots or more, hail 3/4 inch or larger, or tornadoes), embedded thunderstorms, lines of thunderstorms, and thunderstorms with heavy or greater precipitation covering 40 percent or more of an area of at least 3,000 square miles. Any convective SIGMET implies severe or greater turbulence, severe icing and low-level wind shear. Bulletins for the eastern, central and western U.S. come out every hour at 55 past; each is valid for up to an hour and is reissued if the storms continue. They aren't issued for Alaska or Hawaii. If one touches my route, I'm going around it by a wide margin, or not going.",
+    answer: "It's issued for the contiguous U.S. for severe thunderstorms (surface winds of 50 knots or more, hail 3/4 inch or larger, or tornadoes), embedded thunderstorms, lines of thunderstorms, and thunderstorms with heavy or greater precipitation covering 40 percent or more of an area of at least 3,000 square miles. Any convective SIGMET implies severe or greater turbulence, severe icing and low-level wind shear. Bulletins for the eastern, central and western U.S. come out every hour at 55 past, and a convective SIGMET for storms that continue is reissued each hour with a new number, so the newest bulletin is the one in force. (The AIM gives each forecast as valid for up to 1 hour; the Aviation Weather Handbook says up to 2 hours or until superseded by the next hourly issuance.) They aren't issued for Alaska or Hawaii. If one touches my route, I'm going around it by a wide margin, or not going.",
     keyPoints: [
       'Severe TS (≥50 kt surface wind, ≥3/4 in hail, tornadoes)',
       'Embedded TS, lines, or heavy TS over ≥40% of ≥3,000 sq mi',
       'Implies severe turbulence, severe icing and LLWS',
-      'Issued hourly at H+55 for E, C and W regions',
+      'Issued hourly at H+55 for E, C and W regions; the newest bulletin is the one in force',
       'Not issued for Alaska or Hawaii',
     ],
-    refs: [aim('7-1-6')],
+    refs: [aim('7-1-6'), awh('Ch 26 Advisories')],
   },
   {
     id: 'wx-c-cwa',
@@ -607,7 +607,7 @@ const weather: Question[] = [
   {
     id: 'wx-c-west-east-high',
     kind: 'mc',
-    codes: ['PA.I.C.K3b', 'PA.I.D.K2'],
+    codes: ['PA.I.C.K3b', 'PA.I.D.K1'],
     level: 3,
     q: "You're flying west to east past a large high-pressure system. Where do you route for the best tailwind?",
     choices: ['North of the high', 'South of the high', 'Straight through the center of the high', 'It makes no difference'],
@@ -621,7 +621,7 @@ const weather: Question[] = [
     codes: ['PA.I.C.K3e', 'PA.I.C.K3f', 'PA.I.C.K3d'],
     level: 2,
     q: "Compare the weather you'd expect with a warm front and a cold front.",
-    answer: "A warm front moves slowly, about 10 to 25 mph, with warm, moist air sliding up over the colder air. Ahead of it there's a wide band of stratiform cloud, cirrus first and then lowering layers, with steady light-to-moderate precipitation, low ceilings, poor visibility and fog, sometimes for a day or more; in winter, freezing rain or ice pellets ahead of it. A cold front moves faster, about 20 to 35 mph, with a steeper slope. If the warm air ahead is unstable you get cumuliform clouds, showers and thunderstorms in a narrow band, sometimes a squall line well ahead of it, then gusty, turbulent winds and rapid clearing with cooler, drier air and good visibility behind. Warm fronts give advance warning; cold fronts arrive fast.",
+    answer: "A warm front moves slowly, about 10 to 25 mph, with warm, moist air sliding up over the colder air. Ahead of it there's a wide band of stratiform cloud, cirrus first and then lowering layers, with steady light-to-moderate precipitation, low ceilings, poor visibility and fog, sometimes for a day or more; in winter, freezing rain or ice pellets ahead of it. A cold front moves faster, typically 25 to 30 mph per the PHAK and occasionally much faster, with a steeper slope. If the warm air ahead is unstable you get cumuliform clouds, showers and thunderstorms in a narrow band, sometimes a squall line well ahead of it, then gusty, turbulent winds and rapid clearing with cooler, drier air and good visibility behind. Warm fronts give advance warning; cold fronts arrive fast.",
     keyPoints: [
       'Warm front: slow, wide stratiform band, steady precipitation, low ceilings and visibility, fog',
       'Warm front in winter: freezing rain or ice pellets ahead',
@@ -958,7 +958,7 @@ const weather: Question[] = [
     level: 3,
     setup: "Summer morning. A cold front lies about 150 miles northwest of your route, moving southeast at about 25 knots. Ahead of it: surface temperature 31 °C, dew point 22 °C, south wind 15 gusting 22. The day 1 convective outlook has a slight risk over your destination. You'd depart at 1300 local for a 2-hour trip.",
     q: "Analyze the conditions you'd fly through.",
-    answer: "Hot, very moist, unstable air ahead of a front arriving in roughly six hours: all three thunderstorm ingredients, with the front and afternoon heating as the lift, and a slight risk of severe storms. I'd expect cumulus by late morning, towering cumulus and storms in the afternoon, possibly a squall line ahead of the front. Before the storms: convective turbulence, gusty south winds and possible crosswind problems, and high density altitude at 31 °C. With a 9-degree spread, convective bases should be near 3,600 feet AGL. A 1300 departure into an afternoon slight-risk area is a bad plan. I'd go at dawn with a hard plan to be on the ground well before the buildups and an alternate away from the front, or go tomorrow behind the front in the cooler, drier air.",
+    answer: "Hot, very moist, unstable air ahead of a front arriving in roughly five or six hours: all three thunderstorm ingredients, with the front and afternoon heating as the lift, and a slight risk of severe storms. I'd expect cumulus by late morning, towering cumulus and storms in the afternoon, possibly a squall line ahead of the front. Before the storms: convective turbulence, gusty south winds and possible crosswind problems, and high density altitude at 31 °C. With a 9-degree spread, convective bases should be near 3,600 feet AGL. A 1300 departure into an afternoon slight-risk area is a bad plan. I'd go at dawn with a hard plan to be on the ground well before the buildups and an alternate away from the front, or go tomorrow behind the front in the cooler, drier air.",
     keyPoints: [
       'Moisture + instability + lift = thunderstorm ingredients',
       'Squall line possible ahead of the front',
@@ -1075,7 +1075,7 @@ const weather: Question[] = [
     kind: 'oral',
     codes: ['PA.I.C.S3', 'PA.I.C.R1c', 'PA.I.C.K3i', 'PA.I.C.K2g'],
     level: 3,
-    setup: "January. Your route has an AIRMET Zulu for moderate icing from the freezing level to 10,000 feet. The freezing level is 2,000 feet MSL. Ceilings along the route are 3,500 broken, tops 6,000. The terrain is about 1,000 feet MSL. You plan to fly VFR at 2,500 feet below the clouds.",
+    setup: "January. Your route has an AIRMET Zulu for moderate icing from the freezing level to 10,000 feet. The freezing level is 2,000 feet MSL. Cloud bases along the route are about 3,500 feet MSL, broken, tops 6,000 MSL. The terrain is about 1,000 feet MSL. You plan to fly VFR at 2,500 feet below the clouds.",
     q: "Go or no-go?",
     answer: "No-go for me. At 2,500 MSL I'm already above the freezing level, only 1,000 feet below the cloud base. Any lowering of the ceiling, any drizzle or rain, any scud is visible moisture below freezing, which means ice in an airplane not approved for it. And there's no escape below: the warm air is under 2,000 MSL, only about 1,000 feet above the terrain, and I'd still need cloud clearance. Precipitation from those clouds could be freezing. The plan only works if every forecast is exactly right. I'd wait for a day with the freezing level well above my altitude or no cloud.",
     keyPoints: [
@@ -1446,7 +1446,7 @@ const xcPlanning: Question[] = [
     codes: ['PA.I.D.K4'],
     level: 1,
     q: "What goes into a VFR flight plan?",
-    answer: "91.153 lists it: aircraft identification and call sign; aircraft type; the pilot in command's full name and address; departure point and proposed time; route, cruising altitude, and true airspeed at that altitude; first point of intended landing and estimated time en route; fuel on board in hours; the number of people aboard; and anything else ATC needs. The AIM says to file on FAA Form 7233-4, the international (ICAO) format, so I also list my equipment and surveillance capability such as ADS-B. If I use a tracking service, the AIM suggests noting it in the remarks; ATC radar history also helps find a missing airplane.",
+    answer: "91.153 lists it: aircraft identification and call sign; aircraft type; the pilot in command's full name and address; departure point and proposed time; route, cruising altitude, and true airspeed at that altitude; first point of intended landing and estimated time en route; fuel on board in hours; the number of people aboard; and anything else ATC needs. The AIM says to file on FAA Form 7233-4, the international (ICAO) format, so I also list my equipment and surveillance capability such as ADS-B, because ATC radar history helps find a missing airplane. If I use a commercial GPS tracking service, the AIM encourages naming it in Item 19 (survival equipment remarks).",
     keyPoints: [
       '91.153: ID, type, PIC name and address, departure point and time',
       'Route, altitude, TAS',
@@ -1455,6 +1455,22 @@ const xcPlanning: Question[] = [
       'Filed on FAA Form 7233-4 (ICAO format) with equipment codes',
     ],
     refs: [cfr('91.153'), aim('5-1-5')],
+  },
+  {
+    id: 'wx-d-fp-form',
+    kind: 'mc',
+    codes: ['PA.I.D.K4', 'PA.I.D.K5'],
+    level: 1,
+    q: "Per the AIM, which form must a civil pilot use to file a VFR flight plan?",
+    choices: [
+      'FAA Form 7233-4, International Flight Plan (or DD Form 1801)',
+      'FAA Form 7233-1, the older domestic flight plan',
+      'Either form; Flight Service accepts both from any pilot',
+      'No form; VFR flight plans can only be filed by radio',
+    ],
+    answer: 0,
+    why: "AIM 5-1-5: when filing, pilots must use FAA Form 7233-4, International Flight Plan, or DD Form 1801; only DoD users, and civilians who file stereo route flight plans, may use FAA Form 7233-1. The AIM also says to list your equipment and surveillance capability on a VFR plan as you would for IFR, because ATC radar history can help find a missing airplane.",
+    refs: [aim('5-1-5'), cfr('91.153')],
   },
   {
     id: 'wx-d-fp-why-elements',
@@ -1641,7 +1657,7 @@ const xcPlanning: Question[] = [
     codes: ['PA.I.D.R5', 'PA.VI.B.K3'],
     level: 2,
     q: "What are the limits of what ATC can do for you as a VFR pilot?",
-    answer: "Most VFR services are workload permitting: traffic advisories and vectors depend on radar coverage, traffic and frequency congestion, and the controller can decline or stop without explaining. Radar is line-of-sight and often can't see me low or among mountains. Aircraft without a transponder or ADS-B Out may not show up on ATC's screen, so they can't be called. The controller can't see clouds and often can't tell whether a vector will put me in IMC; staying VFR is my job, and I have to say when I can't accept a heading. Traffic advisories are not separation. And ATC watches my altitude against terrain only if I've asked for MSAW monitoring.",
+    answer: "Most VFR services are workload permitting: traffic advisories and vectors depend on radar coverage, traffic and frequency congestion, and the controller can decline or stop without explaining. Radar is line-of-sight and often can't see me low or among mountains. Aircraft without a transponder or ADS-B Out may not show up on ATC's screen, so they can't be called. The controller can't see clouds and often can't tell whether a vector will put me in IMC; staying VFR is my job, and I have to say when I can't accept a heading. Traffic advisories are not separation. And the automated terrain warning (MSAW) covers a VFR aircraft only if I've asked for MSAW monitoring; otherwise a terrain alert depends on the controller noticing.",
     keyPoints: [
       "Services are workload permitting at the controller's discretion",
       'Radar coverage is line-of-sight; gaps at low altitude',
@@ -2235,7 +2251,7 @@ const navSystems: Question[] = [
     q: "In which of these is ADS-B Out required for your training airplane?",
     choices: ['Class C airspace', 'Class D airspace', 'Class E airspace at 8,500 MSL', 'Class G airspace below 1,200 AGL'],
     answer: 0,
-    why: "91.225: Class A, B and C; above the ceiling and within the lateral limits of Class B or C up to 10,000 MSL; within 30 NM of the listed Class B primary airports (the Mode C veil) up to 10,000 MSL; Class E at and above 10,000 MSL, excluding 2,500 AGL and below; and Class E over the Gulf of America at and above 3,000 MSL within 12 NM of the coast. Class D and low Class E and G aren't on the list, but if you have ADS-B Out it must be transmitting at all times.",
+    why: "91.225: Class A, B and C; above the ceiling and within the lateral limits of Class B or C up to 10,000 MSL; within 30 NM of the listed Class B primary airports (the Mode C veil) up to 10,000 MSL; Class E over the 48 contiguous states and DC at and above 10,000 MSL, excluding 2,500 AGL and below; and Class E over the Gulf of America at and above 3,000 MSL within 12 NM of the coast. Class D and low Class E and G aren't on the list, but if you have ADS-B Out it must be transmitting at all times.",
     refs: [cfr('91.225'), aim('4-1-20')],
   },
   {
@@ -2853,7 +2869,7 @@ const primers: Primer[] = [
       'Weather information comes in three kinds: observations say what is (METAR, PIREP, radar, satellite), forecasts say what is expected (TAF, GFA, progs, winds aloft, outlooks), and advisories warn of hazards (AIRMET, SIGMET, convective SIGMET, CWA). A good briefing uses all three and looks for agreement.',
       'Brief in the standard order: adverse conditions, synopsis, current conditions, en route, destination, winds aloft, NOTAMs. A self-briefing is legitimate; Flight Service is your consultant.',
       'Most weather comes from moisture, stability and lift. Know how air masses and fronts arrange them and you can predict clouds, visibility, turbulence, icing and thunderstorms before you read the forecast.',
-      'Every product has limits: a TAF covers 5 SM, a METAR is one point, FB winds are coarse, G-AIRMETs are snapshots, and datalink radar is 15–20 minutes old. Your margin comes from knowing those limits.',
+      'Every product has limits: a TAF covers 5 SM, a METAR is one point, FB winds are coarse, G-AIRMETs are snapshots, and datalink radar can be 15–20 minutes older than its time stamp. Your margin comes from knowing those limits.',
       'Cockpit weather is for strategic decisions, avoiding the whole area, never for threading between cells.',
       'Go/no-go compares the weather with minimums you set in advance, with an escape plan. If the plan only works when every forecast is right, it doesn’t work.',
     ],
