@@ -58,15 +58,12 @@ export function RoadmapView({ p, onOpen }: { p: Progress; onOpen: (id: string) =
   if (ROADMAP.length === 0) return <p className="text-slate-400">The roadmap is loading its gates.</p>
   const core = CORE.map((id) => byId.get(id)).filter(Boolean) as RoadNode[]
   const lane = (track: RoadNode['track']) => ROADMAP.filter((n) => n.track === track)
-  const branchesOf = (id: string) => ROADMAP.filter((n) => n.track !== 'core' && n.track !== 'alt' && n.requires.includes(id) && n.requires.every((r) => r === id || CORE.indexOf(r) <= CORE.indexOf(id)))
+  // A side branch hangs under the LAST core step it needs; one that needs no core step (ground instructor) joins the other ways in.
+  const branchesOf = (id: string) => ROADMAP.filter((n) => (n.track === 'endorsement' || n.track === 'instructor') && n.requires.includes(id) && n.requires.every((r) => r === id || CORE.indexOf(r) <= CORE.indexOf(id)))
+  const placed = new Set(core.flatMap((n) => branchesOf(n.id).map((b) => b.id)))
+  const ways = ROADMAP.filter((n) => n.track === 'alt' || ((n.track === 'endorsement' || n.track === 'instructor') && !placed.has(n.id)))
   return (
     <div className="space-y-5">
-      {lane('alt').length > 0 && (
-        <div>
-          <p className="font-mono text-[10.5px] uppercase tracking-[0.16em] text-slate-500 mb-2">Other ways in</p>
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">{lane('alt').map((n) => <NodeTile key={n.id} n={n} p={p} onOpen={onOpen} here={here === n.id} />)}</div>
-        </div>
-      )}
       <ol className="relative space-y-3 before:absolute before:left-[15px] before:top-4 before:bottom-4 before:w-0.5 before:bg-[repeating-linear-gradient(to_bottom,#38bdf8_0_6px,transparent_6px_12px)]">
         {core.map((n, i) => {
           const branches = branchesOf(n.id)
@@ -84,6 +81,12 @@ export function RoadmapView({ p, onOpen }: { p: Progress; onOpen: (id: string) =
           )
         })}
       </ol>
+      {ways.length > 0 && (
+        <div>
+          <p className="font-mono text-[10.5px] uppercase tracking-[0.16em] text-slate-500 mb-2">Other ways in, any time</p>
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">{ways.map((n) => <NodeTile key={n.id} n={n} p={p} onOpen={onOpen} here={here === n.id} />)}</div>
+        </div>
+      )}
       {lane('keep').length > 0 && (
         <div>
           <p className="font-mono text-[10.5px] uppercase tracking-[0.16em] text-teal-300 mb-1">Staying legal after you pass</p>
@@ -114,7 +117,7 @@ export function NodeDetail({ n, p, qCount, onToggle, onHere, onQuiz, onStudyPriv
         <p className="font-mono text-[10.5px] uppercase tracking-[0.16em] text-fuchsia-300">{n.kind === 'keep' ? 'Staying legal' : n.kind}</p>
         <h2 className="text-2xl font-bold text-slate-50 [text-wrap:balance]">{n.title}</h2>
         <p className="mt-1 text-[14.5px] text-slate-300">{n.summary}</p>
-        {n.typical && <p className="mt-1 text-[12.5px] text-slate-500">Typical: {n.typical}</p>}
+        {n.typical && <p className="mt-1 text-[12.5px] text-slate-500">Typical: {n.typical.replace(/^typical:?\s*/i, '')}</p>}
         {needs.length > 0 && <p className="mt-2 text-[12.5px] text-slate-400">Comes after: {needs.map((x) => x.title).join(' · ')}</p>}
       </div>
       <div className="flex flex-wrap gap-2">

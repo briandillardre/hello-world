@@ -60,7 +60,9 @@ export function RefChip({ r }: { r: Ref }) {
   return (
     <span className="inline-flex flex-col max-w-full">
       <span className="inline-flex items-center gap-1">
-        {url ? (
+        {r.k === 'acs' && /^PA\.[IVX]+\.[A-Z]/.test(r.code) ? (
+          <a href={`#task-${r.code.split('.').slice(0, 3).join('-')}`} className="rounded-full border border-fuchsia-800 bg-fuchsia-950/50 px-2 py-0.5 text-[11.5px] font-mono text-fuchsia-300 hover:bg-fuchsia-900/50">{refLabel(r)} ›</a>
+        ) : url ? (
           <a href={url} target="_blank" rel="noreferrer" className="rounded-full border border-sky-800 bg-sky-950/60 px-2 py-0.5 text-[11.5px] font-mono text-sky-300 hover:bg-sky-900/60">{refLabel(r)} ↗</a>
         ) : (
           <span className="rounded-full border border-fuchsia-800 bg-fuchsia-950/50 px-2 py-0.5 text-[11.5px] font-mono text-fuchsia-300">{refLabel(r)}</span>
