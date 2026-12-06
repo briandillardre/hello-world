@@ -96,7 +96,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             serves a stale page while online. */}
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{if('serviceWorker'in navigator){navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){if(!/\/checkride\/?$/.test(r.scope))r.unregister()})}).catch(function(){})}if(typeof caches!=='undefined'&&caches.keys){caches.keys().then(function(ks){ks.forEach(function(k){if(k.indexOf('checkride-')!==0)caches.delete(k)})}).catch(function(){})}}catch(e){}})();`,
+            __html: `(function(){try{if('serviceWorker'in navigator){navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){if((r.scope||'').indexOf('/checkride')<0)r.unregister()})}).catch(function(){})}if(typeof caches!=='undefined'&&caches.keys){caches.keys().then(function(ks){ks.forEach(function(k){if(k.indexOf('checkride-')!==0)caches.delete(k)})}).catch(function(){})}}catch(e){}})();`,
           }}
         />
       </head>
