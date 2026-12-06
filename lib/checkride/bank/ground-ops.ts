@@ -773,7 +773,7 @@ const taxi: Question[] = [
     level: 2,
     q: 'What is a hot spot, where do you find them, and what do you do about one on your route?',
     answer:
-      "The Pilot/Controller Glossary defines it as a location on the movement area with a history of potential risk of collision or runway incursion, where pilots and drivers need heightened attention. They're marked on the airport diagram. Before taxi I review the diagram, brief the expected route with its hot spots and runway crossings, and decide where I'll slow down and keep my head up. Nothing heads-down happens in a hot spot. If I'm unsure where I am, I stop and ask.",
+      "The Pilot/Controller Glossary defines it as a location on the movement area with a history or potential risk of collision or runway incursion, where pilots and drivers need heightened attention. They're marked on the airport diagram. Before taxi I review the diagram, brief the expected route with its hot spots and runway crossings, and decide where I'll slow down and keep my head up. Nothing heads-down happens in a hot spot. If I'm unsure where I am, I stop and ask.",
     keyPoints: [
       'PCG definition: history/risk of collision or incursion',
       'Shown on the airport diagram',
@@ -789,7 +789,7 @@ const taxi: Question[] = [
     codes: ['PA.II.D.R2', 'PA.II.D.R3'],
     level: 3,
     setup:
-      'At your home towered airport you’ve departed runway 34 via Bravo a hundred times. Today ground says “runway one six, taxi via Alpha, cross runway two-two-zero.” You read it back correctly and then start rolling toward Bravo.',
+      'At your home towered airport you’ve departed runway 34 via Bravo a hundred times. Today ground says “runway one six, taxi via Alpha, cross runway two two.” You read it back correctly and then start rolling toward Bravo.',
     q: 'What happened, and what’s your system to stop it?',
     answer:
       "Expectation bias: I heard the new clearance, read it back, and my hands flew the old habit. The AFH warns about exactly this. My system: write the clearance down, read it back, then trace the route on the airport diagram before releasing the brakes. I say each turn out loud as I make it and check my heading against the diagram. A runway or route change gets a full re-brief: new route, hot spots and crossings, new wind and performance for the new runway, a new departure briefing. If anything doesn't match, I stop and ask, or request progressive taxi.",
@@ -1099,7 +1099,7 @@ const beforeTakeoff: Question[] = [
       'A regional jet just departed runway 27. Tower offers you an immediate takeoff from an intersection 2,000 ft down the runway: “caution wake turbulence.”',
     q: 'What’s the risk, and what do you do?',
     answer:
-      "Vortices start at the jet's rotation point and sink below and behind its flight path. From an intersection 2,000 ft down, I could lift off near or past where it rotated and climb right into its wake. For a small airplane departing from an intersection behind a large one, controllers normally hold you three minutes, “hold for wake turbulence,” and that interval can only be waived at the pilot's request. I won't ask. I'd request full length so I can rotate before the jet's rotation point and climb above its path, turning off to the upwind side, or I'd wait. Light quartering winds hold vortices in place longest. The decision is mine (91.3).",
+      "Vortices start at the jet's rotation point and sink below and behind its flight path. From an intersection 2,000 ft down, I could lift off near or past where it rotated and climb right into its wake. For a small airplane departing from an intersection behind a large one, controllers normally hold you three minutes, “hold for wake turbulence,” and that interval can only be waived at the pilot's request. I won't ask. I'd request full length so I can rotate before the jet's rotation point and climb above its path, turning off to the upwind side, or I'd wait. A light crosswind of 1 to 5 knots can keep the upwind vortex sitting on the runway for a while, and the AIM says a light quartering tailwind requires maximum caution. The decision is mine (91.3).",
     keyPoints: [
       'Vortices begin at rotation, sink below and behind',
       'Intersection takeoff risks climbing into the wake',
@@ -1929,7 +1929,7 @@ const patterns: Question[] = [
     setup: 'You’re number two to land behind a business jet on the same runway. Tower adds “caution wake turbulence.” The wind is a light quartering tailwind.',
     q: 'Where are the vortices, and how do you fly this?',
     answer:
-      "The jet makes vortices from the moment it rotates until it touches down, strongest when it's heavy, clean and slow, as on approach. They sink below its flight path at several hundred feet per minute, and within 100 to 200 ft of the ground they spread sideways at 2 to 3 knots. A light quartering tailwind is the worst case: it can carry the vortices forward into the touchdown zone, and the AIM says it requires maximum caution. So I stay at or above the jet's approach path, note where it touches down, and land beyond that point if I have the runway to stop. If I can't, I extend, ask for more spacing, or go around. Having been told to follow it, the wake separation is mine.",
+      "The jet makes vortices from the moment it rotates until it touches down, strongest when it's heavy, clean and slow (flaps and gear on approach help the wake decay, but a landing jet's wake is still dangerous). They sink below its flight path at several hundred feet per minute, and within 100 to 200 ft of the ground they spread sideways at 2 to 3 knots. A light quartering tailwind is the worst case: it can carry the vortices forward into the touchdown zone, and the AIM says it requires maximum caution. So I stay at or above the jet's approach path, note where it touches down, and land beyond that point if I have the runway to stop. If I can't, I extend, ask for more spacing, or go around. Having been told to follow it, the wake separation is mine.",
     keyPoints: [
       'Vortices from rotation to touchdown; heavy-clean-slow strongest',
       'Sink below path; drift 2–3 kt near the ground',
@@ -2032,7 +2032,7 @@ const patterns: Question[] = [
       'At a nontowered field you’re on left downwind for runway 35, which the wind favors. On CTAF: “Anytown traffic, Cessna Four Five Kilo, practice RNAV approach runway one seven, seven miles north, inbound.” You also see a Cub in the pattern that hasn’t said a word.',
     q: 'What’s the picture, and what do you do?',
     answer:
-      "The instrument traffic is flying toward my runway from the opposite end, a head-on conflict at the runway if it continues to a low approach or landing. AC 90-66C says instrument approaches in visual conditions have no priority over the VFR pattern, and the AIM tells pattern and departing traffic to watch for opposite-direction arrivals. AC 90-66C also notes that pilots without an instrument rating may not understand approach jargon, so I ask in plain words: “Cessna Four Five Kilo, Skyhawk Two Three X-ray, left downwind runway three five. Say your intentions at the runway.” Then we sort it out: they break off or circle to join the flow, or I extend or leave the pattern until they're gone. The silent Cub is the reminder that radios aren't required at nontowered fields, so the radio picture is never the whole picture. I keep scanning, with my lights on.",
+      "The instrument traffic is flying toward my runway from the opposite end, a head-on conflict at the runway if it continues to a low approach or landing. AC 90-66C says instrument approaches in visual conditions have no priority over the VFR pattern, and the AIM tells practice-approach pilots to watch for opposite-direction departures and departing pilots to watch for opposite-direction arrivals. AC 90-66C also notes that pilots without an instrument rating may not understand approach jargon, so I ask in plain words: “Cessna Four Five Kilo, Skyhawk Two Three X-ray, left downwind runway three five. Say your intentions at the runway.” Then we sort it out: they break off or circle to join the flow, or I extend or leave the pattern until they're gone. The silent Cub is the reminder that radios aren't required at nontowered fields, so the radio picture is never the whole picture. I keep scanning, with my lights on.",
     keyPoints: [
       'Recognizes the opposite-direction conflict',
       'Practice approaches have no priority',
@@ -2151,8 +2151,8 @@ const takeoffs: Question[] = [
     ],
     answer: 0,
     why:
-      'You need the same airspeed to fly, so a tailwind means a higher groundspeed at liftoff: a longer roll and a shallower climb path over the ground. The AFH says confirm in the POH that a tailwind takeoff is approved and that you have the runway for it. Indicated speeds don’t change; distances do.',
-    refs: [AFH6, POH],
+      'You need the same airspeed to fly, so a tailwind means a higher groundspeed at liftoff: a longer roll and a shallower climb path over the ground. The PHAK’s rule of thumb: a tailwind of 10 percent of the takeoff airspeed adds about 21 percent to the takeoff distance. Use the POH chart’s tailwind correction and any tailwind limit it lists. Indicated speeds don’t change; distances do.',
+    refs: [PHAK11, AFH6, POH],
   },
   {
     id: 'go-to-crosswind-roll',
@@ -2841,13 +2841,13 @@ const landings: Question[] = [
     poh: true,
     q: 'How do you plan the go-around before you start an approach?',
     answer:
-      "In the approach briefing. Criteria: not stabilized by my gate, or not on the ground by a point on the runway I pick in advance, for the runway length and conditions; traffic or anything else on the runway; a bad bounce. The plan: full power, carb heat off, the POH's go-around flap sequence, the climb speed, which side I'll sidestep to, and the obstacles at the far end. On a high density altitude day I know my climb will be weak, so the decision comes earlier. On a soft field the AFH notes I can still go around until the nosewheel is down. Having the plan ready is what makes the decision quick.",
+      "In the approach briefing. Criteria: not stabilized by my gate, or not on the ground by a point on the runway I pick in advance, for the runway length and conditions; traffic or anything else on the runway; a bad bounce. The plan: full power, carb heat off, the POH's go-around flap sequence, the climb speed, which side I'll sidestep to, and the obstacles at the far end. On a high density altitude day I know my climb will be weak, so the decision comes earlier. On a soft field the AFH notes I can still apply full power and take off again until the weight is on the wheels and the nosewheel is down, field length and obstacles permitting. Having the plan ready is what makes the decision quick.",
     keyPoints: [
       'Go-around criteria briefed: gate, touchdown point, traffic, bounce',
       'Power, carb heat, POH flap sequence, climb speed',
       'Side to sidestep; obstacles ahead',
       'High DA → decide earlier',
-      'Soft field: available until the nosewheel is down',
+      'Soft field: available until the nosewheel is down (field and obstacles permitting)',
     ],
     refs: [AFH9, POH],
   },
@@ -2958,11 +2958,11 @@ const shortLanding: Question[] = [
     poh: true,
     q: 'Fly me a short-field landing in words.',
     answer:
-      "When I can, a slightly wider pattern and a longer final so there's time to stabilize. A stabilized final at the POH short-field approach speed, or no more than 1.3 Vso if none is published, plus half the gust factor at most. Usually I fly the flap setting before full, then add full flaps once the field is made and lower the nose to hold speed and keep the aiming point fixed. Over the obstacle a small power reduction. A round out with little or no float, power coming off at touchdown rather than early (chopping it early with full flaps makes the sink jump). Touchdown at minimum controllable airspeed in about the power-off stall attitude. Then nose down, yoke full aft, and maximum braking short of a skid. Flaps up only if the POH recommends it for braking, after I've positively identified the handle. Stop straight.",
+      "When I can, a slightly wider pattern and a longer final so there's time to stabilize. A stabilized final at the POH short-field approach speed, or no more than 1.3 Vso if none is published, plus half the gust factor at most. Usually I fly the flap setting before full, then add full flaps once the field is made and lower the nose to hold speed and keep the aiming point fixed. Over the obstacle a small power reduction. A round out with little or no float. Power per the POH: some call for idle once the obstacle is cleared, others carry a little into the round out; either way I never chop it abruptly, because the AFH warns that closing the throttle too rapidly can make the sink rate jump into a hard landing, and a little power keeps the elevator effective for the flare. Touchdown at minimum controllable airspeed in about the power-off stall attitude. Then nose down, yoke full aft, and maximum braking short of a skid. Flaps up only if the POH recommends it for braking, after I've positively identified the handle. Stop straight.",
     keyPoints: [
       'Longer final; stabilized at POH speed (or ≤ 1.3 Vso) + ½ gust',
       'Full flaps when the field is made; aim point fixed',
-      'Minimal float; power off at touchdown, not early',
+      'Minimal float; power per POH, never chopped abruptly',
       'Touchdown at minimum controllable airspeed',
       'Max braking, yoke aft; flaps up only per POH',
     ],
@@ -3404,12 +3404,12 @@ const afterLanding: Question[] = [
     codes: ['PA.XII.A.K1'],
     level: 2,
     poh: true,
-    q: 'Walk me through parking and shutdown. Why do the magneto check at idle?',
+    q: 'Walk me through parking and shutdown. Why do some checklists include a magneto check at idle?',
     answer:
-      "Park headed into the wind if I can, away from other airplanes' prop blast, and roll straight a bit to center the nosewheel. Parking brake set. Throttle to idle or the POH setting. Magneto grounding check: momentarily switch to OFF at idle; the engine should start to quit, which proves both magnetos ground through the switch, then straight back to BOTH. If it keeps running, a magneto is hot and the propeller can fire if anyone moves it; I tell maintenance and warn people. Then avionics off, mixture to idle cutoff, mags off and key out once the prop stops, master off. Chocks, control lock, tie-downs and covers, and the Hobbs and tach recorded.",
+      "Park headed into the wind if I can, away from other airplanes' prop blast, and roll straight a bit to center the nosewheel. Parking brake set. Throttle to idle or the POH setting, then the POH shutdown checklist. Many checklists, and the AFH's list of typical shutdown items, include a magneto grounding check: momentarily switch to OFF at idle; the engine should start to quit, which proves both magnetos ground through the switch, then straight back to BOTH. I do it when my POH or school checklist calls for it. If the engine keeps running, a magneto is hot and the propeller can fire if anyone moves it; I tell maintenance and warn people. Then avionics off, mixture to idle cutoff, mags off and key out once the prop stops, master off. Chocks, control lock, tie-downs and covers, and the Hobbs and tach recorded.",
     keyPoints: [
       'Park into wind, away from prop blast, nosewheel straight',
-      'Momentary OFF at idle: mags ground',
+      'POH shutdown checklist; dead-mag check at idle if it calls for one',
       'Still running → hot mag: warn and write up',
       'Avionics off, mixture cutoff, mags off/key out, master off',
       'Chocks, control lock, tie-downs, covers',
@@ -3537,7 +3537,7 @@ const afterLanding: Question[] = [
       'Report suspicious activity',
       'TSA may ask to see certificates',
     ],
-    refs: [aim('2-3-15'), CS],
+    refs: [aim('2-3-15'), cfr('61.3'), CS],
   },
   {
     id: 'go-aft-parking-spot',
@@ -3566,11 +3566,11 @@ const afterLanding: Question[] = [
       'Dusk, gusty, an unfamiliar towered field, two passengers. During the rollout you feel a vibration that wasn’t there before.',
     q: 'Take it from the moment you’re slowing on the runway to walking into the FBO.',
     answer:
-      "Slow to taxi speed, exit where told or at the first taxiway, clear every part of the airplane past the hold line, stop. After-landing checklist while stopped, flaps identified before I move them. Call ground, write down and read back the route, and check it on the diagram for hot spots and crossings. Taxi slowly with the controls positioned for the gusty wind, and watch how the vibration behaves. Park into the wind away from prop blast, with the nosewheel straight. Shutdown per the POH with the magneto grounding check. Passengers wait until the prop stops, then I walk them away from the prop arc to the FBO, following the airport's security rules. Back at the airplane: postflight inspection aimed at the vibration (tires, wheel, brakes, prop) and the usual leaks. Tie-downs with slack in any chains, control lock, covers, locked. The vibration gets written up and reported to the owner and maintenance, and the airplane doesn't fly again until someone has looked at it.",
+      "Slow to taxi speed, exit where told or at the first taxiway, clear every part of the airplane past the hold line, stop. After-landing checklist while stopped, flaps identified before I move them. Call ground, write down and read back the route, and check it on the diagram for hot spots and crossings. Taxi slowly with the controls positioned for the gusty wind, and watch how the vibration behaves. Park into the wind away from prop blast, with the nosewheel straight. Shutdown per the POH checklist, including a magneto grounding check if it calls for one. Passengers wait until the prop stops, then I walk them away from the prop arc to the FBO, following the airport's security rules. Back at the airplane: postflight inspection aimed at the vibration (tires, wheel, brakes, prop) and the usual leaks. Tie-downs with slack in any chains, control lock, covers, locked. The vibration gets written up and reported to the owner and maintenance, and the airplane doesn't fly again until someone has looked at it.",
     keyPoints: [
       'Clear of runway past the hold line; checklist when stopped',
       'Readback, diagram, wind-corrected slow taxi',
-      'Park into wind; POH shutdown with mag check',
+      'Park into wind; POH shutdown checklist',
       'Passengers out only after the prop stops; escorted',
       'Postflight focused on the vibration; secure the airplane',
       'Document and report; no flight until inspected',
@@ -3632,6 +3632,7 @@ const drills: FlightDrill[] = [
     steps: [
       'Before passengers board: tablet mounted and charged, charts current, headsets connected, loose items stowed, baggage secured within POH limits.',
       'Your own seat locked in its rails and belts adjusted: “Seat locked, belt and harness on.”',
+      'Brief the examiner before engine start: you are PIC unless the examiner agrees in advance to act as PIC (61.47(b)), and the positive three-step exchange of controls from the ACS: “You have the flight controls.” “I have the flight controls.” “You have the flight controls,” with a visual check.',
       'Passenger briefing per the ACS: PIC, belts and harness demonstrated, doors, conduct, sterile cockpit, propeller, emergency equipment and exits: “Any questions?”',
       'Before start, set up the avionics: frequencies, flight plan, transponder, altimeter.',
       'Brief the sterile cockpit periods: “From taxi until cruise, and from descent until we’re parked, essentials only. Traffic or anything odd, say it and point.”',
@@ -3649,7 +3650,7 @@ const drills: FlightDrill[] = [
       'Briefs the examiner as a real passenger, including what happens if the door pops open and where the fire extinguisher is.',
       'Uses one verbalized habit for every frequency and mode change, such as “set, verify, confirm.”',
     ],
-    refs: [cfr('91.107'), acs('PA.II.B.S2'), ac('91-73B')],
+    refs: [cfr('91.107'), acs('PA.II.B.S2'), ac('91-73B'), cfr('61.47'), acs('PA.II.B')],
   },
   {
     task: 'PA.II.C',
@@ -3888,7 +3889,7 @@ const drills: FlightDrill[] = [
     steps: [
       'Brief with the POH numbers: “Short-field takeoff, flaps ___ per POH, rotate at ___, Vx ___ to 50 ft, then Vy ___; abort if not airborne by ___.”',
       'Taxi to use all available runway and line up without wasting any; aileron for the wind.',
-      'Hold the brakes and set full power: “Full power, RPM ___, engine instruments green.” Then: “Brakes released.”',
+      'Hold the brakes and set full power (at a high density altitude field, lean for best power per the POH): “Full power, RPM ___, engine instruments green.” Then: “Brakes released.”',
       'Little elevator; accelerate in a low-drag attitude: “Airspeed alive.”',
       'At the POH rotation speed, rotate to the Vx attitude: “Rotate, Vx.”',
       'Hold Vx until the obstacle is cleared or 50 ft: “Clear of obstacle, Vy.”',
@@ -3904,7 +3905,7 @@ const drills: FlightDrill[] = [
       'Holds Vx within a couple of knots and transitions smoothly to Vy at 50 ft.',
       'Calls the abort point out loud.',
     ],
-    refs: [AFH6, acs('PA.IV.E.S7'), POH],
+    refs: [AFH6, acs('PA.IV.E.S7'), PHAK7, POH],
   },
   {
     task: 'PA.IV.F',
@@ -3914,14 +3915,14 @@ const drills: FlightDrill[] = [
       'Use an extended downwind or longer final if you need it; configure early and stabilize at the POH short-field speed.',
       'Once the field is made: full flaps, lower the nose to hold the speed, aiming point fixed.',
       'Over the obstacle or threshold, a small power reduction: “On speed, on path, cleared to land, gear down and welded.”',
-      'Round out with minimal float, bringing the power to idle at touchdown, not before.',
+      'Round out with minimal float. Power per POH: some call for idle once the obstacle is cleared, others carry a little into the round out; never chop it abruptly with full flaps.',
       'Touch down at minimum controllable airspeed in about the power-off stall attitude, on or just past the point.',
       'Nose down, yoke full aft, maximum braking short of a skid; flaps up only if the POH recommends it, after identifying the handle.',
       'Stop straight on the centerline.',
     ],
     traps: [
       'Fly the exact POH speed; extra speed floats you past the point.',
-      'With full flaps, keep the power until touchdown; chopping it early makes the sink rate jump.',
+      'Don’t chop the throttle abruptly with full flaps; the AFH warns the sink rate can jump into a hard landing.',
       'Brake hard but don’t lock the wheels.',
       'Go around early if the point is no longer makeable.',
     ],
@@ -3989,7 +3990,7 @@ const drills: FlightDrill[] = [
       'Ground or CTAF: taxi call and readback; follow the route on the diagram.',
       'Taxi to parking with the controls set for the wind, slowly near other airplanes.',
       'Park into the wind if possible, away from prop blast; roll straight; parking brake.',
-      'Shutdown per POH: idle, magneto grounding check, momentary OFF: “Mags ground.” Avionics off, mixture idle cutoff, mags off and key out, master off; Hobbs and tach noted.',
+      'Shutdown per the POH checklist: idle; a momentary dead-mag check at idle only if your POH or school procedure calls for it (“Mags ground”); avionics off, mixture idle cutoff, mags off and key out, master off; Hobbs and tach noted.',
       'Passengers: “Wait for the prop to stop.” Out and away from the prop arc; escort them.',
       'Chocks, control lock, tie-downs (slack in chains), pitot cover and covers, airplane locked.',
       'Postflight walkaround for leaks, tires, prop and damage; write up any discrepancies; fuel and oil as required.',
@@ -3997,7 +3998,7 @@ const drills: FlightDrill[] = [
     traps: [
       'Run the after-landing checklist only when stopped, never while rolling.',
       'Keep passengers in their seats until the engine is shut down.',
-      'Do the magneto grounding check every time.',
+      'Use the POH shutdown checklist, not a memorized flow; if it includes a dead-mag check, OFF is momentary, then straight back to BOTH.',
       'Write up discrepancies instead of leaving them for the next pilot to find.',
     ],
     polish: [
@@ -4172,7 +4173,7 @@ const primers: Primer[] = [
       'Touch down as slowly and softly as possible, with the wings carrying the weight as long as practical.',
       'Power through the round out and touchdown controls the sink.',
       'Keep the nosewheel off and avoid the brakes; the surface does the slowing.',
-      'Until the nosewheel is down, you can still go around.',
+      'Until the weight is on the wheels and the nosewheel is down, you can still take off again, field length and obstacles permitting.',
     ],
     misconceptions: [
       'A soft-field landing doesn’t mean a slow approach; fly the POH approach speed.',
@@ -4242,7 +4243,7 @@ const primers: Primer[] = [
     ideas: [
       'The flight isn’t over until the airplane is secured; stay sterile until shutdown.',
       'You’re clear of the runway when every part of the airplane is past the hold line; checklists wait until you’re stopped.',
-      'The shutdown magneto check proves the ignition grounds; still treat the prop as live.',
+      'Shut down by the POH checklist; a dead-mag check, where it’s included, proves the ignition grounds, but still treat the prop as live.',
       'Passengers move only after the propeller stops, and you escort them on the ramp.',
       'Write up discrepancies so the next pilot and the mechanic know what you know.',
     ],
