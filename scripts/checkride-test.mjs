@@ -149,6 +149,10 @@ if (only) {
   ok(missing.length === 0, 'every oral element has a question; missing:\n  ' + missing.map(({ e }) => e.code).join('\n  '))
   ok(noDrill.length === 0, 'every flown task has a drill; missing: ' + noDrill.map((t) => t.code).join(', '))
   ok(noScenario.length === 0, 'every task has a scenario question; missing: ' + noScenario.map((t) => t.code).join(', '))
+  // Mastery of an element needs one question past recall (engine.elementStatus) — else the top bar can never be reached.
+  const byElAll = E.questionsByElement(allQ)
+  const shallow = oralEls.filter(({ e }) => (byElAll.get(e.code) ?? []).length > 0 && !(byElAll.get(e.code) ?? []).some((q) => q.level >= 2))
+  ok(shallow.length === 0, 'every oral element has a level-2+ question; recall only: ' + shallow.map(({ e }) => e.code).join(', '))
   for (const t of A.ASEL_TASKS) {
     const n = allQ.filter((q) => q.codes.some((c) => A.taskOf(c)?.code === t.code)).length
     ok(n >= (t.area === 'I' ? 10 : 3), `${t.code} has enough questions (${n})`)

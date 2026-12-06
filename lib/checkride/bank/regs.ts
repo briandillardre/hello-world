@@ -1476,7 +1476,7 @@ const airspace: Question[] = [
     codes: ['PA.I.E.K1', 'PA.I.E.S2'],
     level: 2,
     q: "How do you enter Class C airspace, and what's required?",
-    answer: "Two-way radio communication must be established with the ATC facility before entering and maintained while inside. Established means the controller answers using my call sign: 'N12345, standby' counts; 'Aircraft calling, standby' doesn't, and 'remain outside' keeps me out. I call far enough out that I won't enter before that. The airplane needs a two-way radio, a Mode C transponder and ADS-B Out, and that equipment requirement continues above Class C, within its lateral limits, up to 10,000 MSL. No particular pilot certificate is required. The typical shape is a 5 NM surface area up to 4,000 ft above the airport, a 10 NM shelf from 1,200 to 4,000 ft above it, and an uncharted outer area out to about 20 NM where participation is voluntary. Minimums are 3 SM and 500 below, 1,000 above, 2,000 horizontal, and the speed limit is 200 knots within 4 NM of the primary airport at or below 2,500 AGL.",
+    answer: "Two-way radio communication must be established with the ATC facility before entering and maintained while inside. Established means the controller answers using my call sign: 'Skyhawk Two Three X-ray, standby' counts; 'Aircraft calling, standby' doesn't, and 'remain outside' keeps me out. I call far enough out that I won't enter before that. The airplane needs a two-way radio, a Mode C transponder and ADS-B Out, and that equipment requirement continues above Class C, within its lateral limits, up to 10,000 MSL. No particular pilot certificate is required. The typical shape is a 5 NM surface area up to 4,000 ft above the airport, a 10 NM shelf from 1,200 to 4,000 ft above it, and an uncharted outer area out to about 20 NM where participation is voluntary. Minimums are 3 SM and 500 below, 1,000 above, 2,000 horizontal, and the speed limit is 200 knots within 4 NM of the primary airport at or below 2,500 AGL.",
     keyPoints: [
       "Two-way communication established before entry, with your call sign",
       "'Aircraft calling, standby' or 'remain outside' means you may not enter",
@@ -1855,7 +1855,7 @@ const airspace: Question[] = [
     kind: 'oral',
     codes: ['PA.I.E.S2', 'PA.I.E.K1', 'PA.III.A.K4'],
     level: 3,
-    setup: "You're inbound to your home airport, which sits under a Class C shelf. Approach says, 'N12345, I'm not receiving your transponder.' Recycling it doesn't help.",
+    setup: "You're inbound to your home airport, which sits under a Class C shelf. Approach says, 'Skyhawk Two Three X-ray, I'm not receiving your transponder.' Recycling it doesn't help.",
     q: "What are your options?",
     answer: "91.215(d)(2) lets me request an ATC-authorized deviation at any time to continue with an inoperative transponder to the airport of ultimate destination, including intermediate stops, or to a place where repairs can be made. So I tell approach what's happening and request to continue to my home field; they may approve it, depending on traffic, or tell me to stay outside the Class C. The ADS-B rule matches: for inoperative ADS-B Out, the deviation request may be made at any time. An airplane that isn't equipped at all would have had to ask at least an hour before. If approach can't approve it, I'd land at an airport outside the transponder and ADS-B areas and get it fixed there.",
     keyPoints: [
@@ -1895,8 +1895,8 @@ const airspace: Question[] = [
     q: "Approaching Class C, you call approach. Which response lets you enter?",
     choices: [
       "'Aircraft calling Approach, standby.'",
-      "'N12345, standby.'",
-      "'N12345, remain outside the Class Charlie airspace and standby.'",
+      "'Skyhawk Two Three X-ray, standby.'",
+      "'Skyhawk Two Three X-ray, remain outside the Class Charlie airspace and standby.'",
       "No response, but you're squawking 1200 with Mode C",
     ],
     answer: 1,

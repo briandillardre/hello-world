@@ -1457,6 +1457,23 @@ const xcPlanning: Question[] = [
     refs: [cfr('91.153'), aim('5-1-5')],
   },
   {
+    id: 'wx-d-fp-why-elements',
+    kind: 'oral',
+    codes: ['PA.I.D.K4', 'PA.I.D.K5'],
+    level: 2,
+    setup: "You filed a VFR flight plan and never arrived. Your phone is dead.",
+    q: "Walk me through how search and rescue uses what you put on the flight plan.",
+    answer: "Thirty minutes after my ETA with no close, Flight Service starts looking for me, and every box on the plan becomes a search tool. The aircraft ID and type tell them what to ask ATC and the airports about and what wreckage to look for. My route and cruising altitude draw the corridor they search, which is why I file the route I will actually fly and update it if I divert. The departure time and time en route bound how far along that route I could be. Fuel on board in hours tells them the latest I could still be airborne. People aboard tells rescuers how many to find. My name, address and remarks, like a tracking service, give them people to call and data to pull. So a sloppy plan costs search time.",
+    keyPoints: [
+      'Not closed 30 minutes after ETA: the search starts',
+      'Route and altitude define where they look; update a diversion',
+      'Departure time and ETE bound how far along the route',
+      'Fuel in hours = latest you could still be flying',
+      'Persons aboard and contacts guide the rescue',
+    ],
+    refs: [cfr('91.153'), aim('5-1-5'), aim('5-1-14'), aim('6-2-6')],
+  },
+  {
     id: 'wx-d-fp-activate-close',
     kind: 'oral',
     codes: ['PA.I.D.K5'],
