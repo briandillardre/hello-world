@@ -62,8 +62,10 @@ export function Session({ title, questions, onGrade, onDone, flagged, onFlag, no
   useEffect(() => {
     if (done || !q) return
     const onKey = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return
       const el = e.target as HTMLElement | null
-      if (el && (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT')) return
+      // A focused control keeps its own keys (Enter on a link, Space on the star); only the page and Next take the shortcuts.
+      if (el?.closest('input, textarea, select, a, summary, button, [role="button"]') && !el.closest('[data-next]')) return
       if (q.kind === 'mc' && !revealed && /^[1-5]$/.test(e.key)) {
         const k = Number(e.key) - 1
         if (k < q.choices.length) { setChosen(k); setRevealed(true) }
@@ -221,7 +223,7 @@ export function Session({ title, questions, onGrade, onDone, flagged, onFlag, no
             oral ? <button type="button" onClick={() => setRevealed(true)} className="w-full rounded-xl bg-sky-500 px-4 py-3 font-semibold text-slate-950 min-h-[48px]">Check my answer</button>
               : <p className="py-3 text-center text-[13px] text-slate-400">Pick an answer</p>
           ) : (
-            <button type="button" onClick={() => finish(score)} className="w-full rounded-xl bg-sky-500 px-4 py-3 font-semibold text-slate-950 min-h-[48px]">
+            <button type="button" data-next onClick={(e) => { e.preventDefault(); finish(score) }} className="w-full rounded-xl bg-sky-500 px-4 py-3 font-semibold text-slate-950 min-h-[48px]">
               Next{oral ? ` · ${ticks.size}/${q.keyPoints.length} — ` : ' · '}<span className="font-normal">{v.word}</span>
             </button>
           )}

@@ -89,7 +89,7 @@ export function TaskView({ code, banks, p, rd, byEl, onBack, onQuiz, onLog, onDe
   onBack: () => void
   onQuiz: (scope: string, title: string) => void
   onLog: (code: string, rec: FlightRecord) => void
-  onDeleteLog: (code: string, at: number) => void
+  onDeleteLog: (code: string, index: number) => void
   onOpen: (code: string) => void
 }) {
   const task = taskOf(code) as AcsTask
@@ -219,7 +219,7 @@ export function TaskView({ code, banks, p, rd, byEl, onBack, onQuiz, onLog, onDe
 
 type Mark = 'no' | 'yes' | 'tight'
 
-function FlightLog({ code, task, records, onLog, onDelete }: { code: string; task: AcsTask; records: FlightRecord[]; onLog: (code: string, rec: FlightRecord) => void; onDelete: (code: string, at: number) => void }) {
+function FlightLog({ code, task, records, onLog, onDelete }: { code: string; task: AcsTask; records: FlightRecord[]; onLog: (code: string, rec: FlightRecord) => void; onDelete: (code: string, index: number) => void }) {
   const [mark, setMark] = useState<Mark | null>(null)
   const [slipped, setSlipped] = useState<Set<string>>(new Set())
   const [note, setNote] = useState('')
@@ -280,15 +280,15 @@ function FlightLog({ code, task, records, onLog, onDelete }: { code: string; tas
         )}
         {records.length > 0 && (
           <ul className="mt-3 space-y-1 text-[12.5px] text-slate-300">
-            {records.slice(0, 8).map((x) => (
-              <li key={x.at} className="flex items-start gap-2">
+            {records.slice(0, 8).map((x, i) => (
+              <li key={`${x.at}-${i}`} className="flex items-start gap-2">
                 <span className="min-w-0 flex-1">
                   <span className={x.tight ? 'text-fuchsia-300' : x.within ? 'text-emerald-300' : 'text-rose-300'}>{x.tight ? '½' : x.within ? '✓' : '✕'}</span>{' '}
                   {new Date(x.at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
                   {x.slipped?.length ? ` · slipped: ${x.slipped.map(words).join('; ')}` : ''}
                   {x.note ? ` · ${x.note}` : ''}
                 </span>
-                <button type="button" onClick={() => onDelete(code, x.at)} aria-label={`Delete the ${new Date(x.at).toLocaleDateString()} entry`} className="-my-2 grid h-10 w-10 shrink-0 place-items-center rounded-lg text-slate-400 hover:text-rose-300">✕</button>
+                <button type="button" onClick={() => onDelete(code, i)} aria-label={`Delete the ${new Date(x.at).toLocaleDateString()} entry`} className="-my-2 grid h-10 w-10 shrink-0 place-items-center rounded-lg text-slate-400 hover:text-rose-300">✕</button>
               </li>
             ))}
           </ul>

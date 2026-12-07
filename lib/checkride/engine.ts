@@ -33,6 +33,7 @@ export const PASS = 0.8
 export const FLIGHT_WINDOW_DAYS = 30
 /** The two mock checkrides of the top-1% bar (progress.checks keys). */
 export const MOCK_KEYS = ['mock1-clean', 'mock2-clean']
+const BEHIND_CAP = 30
 
 export function emptyProgress(): Progress {
   return { v: 1, q: {}, flights: {}, checks: {}, checkrideOn: null }
@@ -65,6 +66,14 @@ export function qStatus(rec: QRecord | undefined): Status {
   return (rec.hist[0]?.s ?? 0) >= PASS ? 'solid' : 'learning'
 }
 
+const INDEX = new WeakMap<Bank[], { questions: Question[]; byEl: Map<string, Question[]> }>()
+/** The bank's questions and element index, built once per bank array (every answer used to rebuild it). */
+function indexOf(bank: Bank[]) {
+  let hit = INDEX.get(bank)
+  if (!hit) { const questions = bank.flatMap((b) => b.questions); hit = { questions, byEl: questionsByElement(questions) }; INDEX.set(bank, hit) }
+  return hit
+}
+
 /** Index: element code → the questions that prove it (a task or parent code counts for every element it covers). */
 export function questionsByElement(questions: Question[]): Map<string, Question[]> {
   const m = new Map<string, Question[]>()
@@ -85,7 +94,7 @@ export function flightStatus(records: FlightRecord[] | undefined, now: number): 
   const recent = (records ?? []).filter((r) => now - r.at <= FLIGHT_WINDOW_DAYS * DAY).sort((a, b) => b.at - a.at)
   if (!records?.length) return 'new'
   // Two clean flights means two different days — saving the same flight twice is not two flights.
-  const cleanDays = new Set(recent.filter((r) => r.within).map((r) => Math.floor(r.at / DAY)))
+  const cleanDays = new Set(recent.filter((r) => r.within).map((r) => localDay(r.at)))
   if (recent[0]?.within && cleanDays.size >= 2 && recent.some((r) => r.within && r.tight)) return 'mastered'
   if (recent.some((r) => r.within)) return 'solid'
   return 'learning'
@@ -150,8 +159,7 @@ export interface TopBar {
 }
 
 export function readiness(bank: Bank[], p: Progress, now: number, paperworkKeys: string[]): Readiness {
-  const questions = bank.flatMap((b) => b.questions)
-  const byEl = questionsByElement(questions)
+  const { questions, byEl } = indexOf(bank)
   const tasks: Record<string, TaskReadiness> = {}
   for (const t of ASEL_TASKS) tasks[t.code] = taskReadiness(t, byEl, p, now)
 
@@ -201,6 +209,8 @@ export interface SessionOpts {
   focus?: string[]
   /** How many NEW questions at most (study mode); reviews fill the rest. */
   newCap?: number
+  /** Keep only questions on these task codes (a plan day's "Study these"). */
+  only?: string[]
 }
 
 function inScope(q: Question, scope?: string): boolean {
@@ -221,7 +231,7 @@ function rng(seed: number) {
 /** The next batch of questions. Never returns the same question twice. */
 export function nextSession(bank: Bank[], p: Progress, now: number, opts: SessionOpts = {}): Question[] {
   const size = Math.max(1, Math.min(200, opts.size ?? 12))
-  const all = bank.flatMap((b) => b.questions).filter((q) => inScope(q, opts.scope))
+  const all = indexOf(bank).questions.filter((q) => inScope(q, opts.scope) && (!opts.only?.length || opts.only.some((t) => inScope(q, t))))
   // A mock re-run the same evening asks a different set; study order stays stable through the day.
   const rand = rng(opts.seed ?? (opts.mode === 'mock' ? Math.floor(now / 1000) : Math.floor(now / DAY)))
 
@@ -242,13 +252,16 @@ export function nextSession(bank: Bank[], p: Progress, now: number, opts: Sessio
     // 1.5–3 hour oral digs into each task; a short one asks one per task.
     const nFlight = size >= 30 ? 8 : 4
     const rounds = Math.max(1, Math.ceil((size - nFlight) / oralTasks.length))
-    for (const t of oralTasks) {
-      for (let r = 0; r < rounds; r++) {
+    // Round by round, so a cut at the end drops the last round, never the last tasks (night, emergency equipment).
+    for (let r = 0; r < rounds; r++) {
+      for (const t of oralTasks) {
         const q = pick(all.filter((x) => x.kind === 'oral' && x.codes.some((c) => c.startsWith(t))))
         if (q) out.push(q)
       }
     }
     const oral = out.splice(0, Math.max(0, size - nFlight))
+    // Then back into checkride order, as the examiner walks it.
+    oral.sort((a, b) => taskOrder(a) - taskOrder(b))
     out.length = 0
     out.push(...oral)
     for (let i = 0; i < nFlight; i++) {
@@ -278,8 +291,7 @@ export function nextSession(bank: Bank[], p: Progress, now: number, opts: Sessio
 
 /** Oral elements not yet mastered and not already on their way (a level-2+ question passed and climbing). */
 function openWork(bank: Bank[], p: Progress, now: number) {
-  const questions = bank.flatMap((b) => b.questions)
-  const byEl = questionsByElement(questions)
+  const { questions, byEl } = indexOf(bank)
   const open = new Set<string>()
   for (const t of ASEL_TASKS) for (const e of t.elements) {
     if (!isOralElement(e, t)) continue
@@ -354,8 +366,8 @@ export function dayStats(p: Progress, now: number): { answeredToday: number; new
   const days = new Set<string>()
   for (const rec of Object.values(p.q)) {
     for (const h of rec.hist) { const d = localDay(h.at); days.add(d); if (d === today) answeredToday++ }
-    const first = rec.hist[rec.hist.length - 1]
-    if (first && rec.hist.length < 8 && localDay(first.at) === today) newToday++
+    // First seen today = every answer on record is today's (history keeps 8; a question met before today has an older one).
+    if (rec.hist.length && rec.hist.every((h) => localDay(h.at) === today)) newToday++
   }
   let streak = 0
   const cur = new Date(now)
@@ -384,12 +396,14 @@ export function counts(bank: Bank[], p: Progress, now: number) {
 export interface Pace { daysLeft: number; newPerDay: number; workLeft: number; answersPerDay: number; behind: boolean }
 export function pace(bank: Bank[], p: Progress, now: number): Pace | null {
   if (!p.checkrideOn || !/^\d{4}-\d{2}-\d{2}$/.test(p.checkrideOn)) return null
-  const day = Date.parse(`${p.checkrideOn}T12:00:00`)
-  if (!Number.isFinite(day)) return null
-  const daysLeft = Math.ceil((day - now) / DAY)
+  const ride = Date.parse(`${p.checkrideOn}T12:00:00Z`)
+  if (!Number.isFinite(ride)) return null
+  // Whole calendar days, so the number changes at midnight, not at noon.
+  const daysLeft = Math.round((ride - Date.parse(`${localDay(now)}T12:00:00Z`)) / DAY)
   const left = workLeft(bank, p, now)
   const room = daysLeft - 5
-  const newPerDay = left === 0 || daysLeft <= 0 ? 0 : room >= 1 ? Math.ceil(left / room) : left
+  // The last day and the ride day are review only; behind schedule, new material is capped so a day stays doable.
+  const newPerDay = left === 0 || daysLeft <= 1 ? 0 : room >= 1 ? Math.ceil(left / room) : Math.min(left, BEHIND_CAP)
   return { daysLeft, newPerDay, workLeft: left, answersPerDay: newPerDay * 3, behind: room < 1 && left > 0 }
 }
 

@@ -192,6 +192,9 @@ if (allQ.length >= 20) {
   const mock = E.nextSession(B.BANKS, p0, now, { mode: 'mock', size: 14 })
   ok(mock.length >= 8 && A.taskOf(mock[0].codes[0]).code === 'PA.I.A', 'mock oral walks Area I in order')
   const full = E.nextSession(B.BANKS, p0, now, { mode: 'mock', size: 40 })
+  ok(full.some((q) => q.codes.some((c) => c.startsWith('PA.XI.A'))) && full.some((q) => q.codes.some((c) => c.startsWith('PA.IX.D'))), 'full oral reaches night operations and emergency equipment')
+  const only = E.nextSession(B.BANKS, p0, now, { only: ['PA.V.A', 'PA.V.B'], size: 15, newCap: 12 })
+  ok(only.length > 0 && only.every((q) => q.codes.some((c) => c.startsWith('PA.V.A') || c.startsWith('PA.V.B'))), 'Study these keeps to those tasks')
   ok(full.length === 40 && new Set(full.map((q) => q.id)).size === 40 && full.slice(-8).every((q) => q.codes.some((c) => A.taskOf(c) && A.taskOf(c).area !== 'I')), 'full oral: 40 distinct questions, Area I first, flight scenarios last')
   const p1 = E.emptyProgress()
   p1.q[s1[0].id] = { box: 1, due: now - 1000, hist: [{ s: 1, at: now - DAY }] }
@@ -251,6 +254,13 @@ ok(junk.checks.a === true && junk.checks.b === undefined && junk.checkrideOn ===
 const pc = E.emptyProgress(); pc.checkrideOn = '2026-12-20'
 const pz = E.pace(B.BANKS, pc, now)
 ok(pz && pz.daysLeft === 14, 'pace: 14 days to Dec 20')
+const pzAm = E.pace(B.BANKS, pc, Date.UTC(2026, 11, 6, 8)), pzPm = E.pace(B.BANKS, pc, Date.UTC(2026, 11, 6, 20))
+ok(pzAm.daysLeft === pzPm.daysLeft && pzAm.newPerDay === pzPm.newPerDay, 'pace changes at midnight, not at noon')
+ok(E.pace(B.BANKS, pc, Date.UTC(2026, 11, 19, 9)).newPerDay === 0 && E.pace(B.BANKS, pc, Date.UTC(2026, 11, 20, 9)).newPerDay === 0, 'no new material the day before the ride or on it')
+ok(E.pace(B.BANKS, pc, Date.UTC(2026, 11, 17, 9)).newPerDay <= 30, 'behind schedule, new material is capped')
+const pNew = E.emptyProgress(); const nq = allQ[0]
+pNew.q[nq.id] = { box: 1, due: now, hist: Array.from({ length: 8 }, (_, k) => ({ s: 1, at: now - k * 60_000 })) }
+ok(E.dayStats(pNew, now).newToday === 1, 'a question first met today counts as new however often it was answered')
 
 // ── The countdown plan ──
 const plan = PL.buildPlan('2026-12-06', '2027-01-05', null)

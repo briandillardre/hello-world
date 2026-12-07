@@ -66,9 +66,10 @@ interface Ctx {
 }
 /** Done = ticked, or every checklist item it stands for ticked, or (today's study/review) the day's goal met. */
 function itemDone(it: PlanItem, date: string, c: Ctx): boolean {
-  if (c.p.checks[it.key]) return true
   const papers = itemPapers(it)
-  if (papers.length && papers.every((k) => c.p.checks[k])) return true
+  // A deadline that stands for checklist items is done exactly when they are — one fact, one place.
+  if (papers.length) return papers.every((k) => c.p.checks[k])
+  if (c.p.checks[it.key]) return true
   return (it.kind === 'review' || it.kind === 'study') && date === c.today && c.goalMet
 }
 
@@ -83,6 +84,7 @@ export function CheckrideApp() {
   // Ticks once a minute and when the phone comes back to the page: due counts and "today" stay true overnight.
   const [clock, setClock] = useState(() => Date.now())
   const [saveFailed, setSaveFailed] = useState(false)
+  const routeRef = useRef('')
 
   useEffect(() => {
     const loaded = loadProgress()
@@ -93,7 +95,11 @@ export function CheckrideApp() {
     const sync = () => { setRoute(readHash() || 'today'); setToday(localYmd()) }
     sync()
     // A link followed mid-session (an ACS chip on a question) ends the session — every answer is already saved.
-    const onHash = () => { setSession(null); setLesson(null); sync(); window.scrollTo({ top: 0 }) }
+    const onHash = () => {
+      // Our own go() already handled this one (and may have scrolled to an item since) — leave it alone.
+      if (readHash() === routeRef.current) return
+      setSession(null); setLesson(null); sync(); window.scrollTo({ top: 0 })
+    }
     const tick = () => { setClock(Date.now()); setToday(localYmd()) }
     const onVis = () => { if (document.visibilityState === 'visible') tick() }
     // Another tab saved: take its copy rather than overwrite it with ours on the next answer.
@@ -120,7 +126,9 @@ export function CheckrideApp() {
     })
   }, [])
 
-  const go = useCallback((r: string) => {
+  const go = useCallback((r: string, keepAnchor = false) => {
+    routeRef.current = r
+    if (!keepAnchor) setAnchor(null)
     if (typeof window !== 'undefined') window.location.hash = r
     setRoute(r)
     window.scrollTo({ top: 0 })
@@ -129,14 +137,18 @@ export function CheckrideApp() {
   const now = Date.now()
   const questions = useMemo(() => BANKS.flatMap((b) => b.questions), [])
   const byEl = useMemo(() => questionsByElement(questions), [questions])
+  // While a session is on screen none of this shows; it catches up when the session ends.
+  const studying = !!session
+  const rdRef = useRef<ReturnType<typeof readiness> | null>(null)
+  const pzRef = useRef<ReturnType<typeof pace>>(null)
   // eslint-disable-next-line react-hooks/exhaustive-deps -- clock re-runs these once a minute
-  const rd = useMemo(() => readiness(BANKS, p, Date.now(), PAPER_KEYS), [p, clock])
+  const rd = useMemo(() => (studying && rdRef.current) ? rdRef.current : (rdRef.current = readiness(BANKS, p, Date.now(), PAPER_KEYS)), [p, clock, studying])
   // Laid out from the day the date was set, in a fixed order: a tick stays on the item it was ticked on.
   const plan = useMemo(() => buildPlan(p.planFrom ?? today, p.checkrideOn, null), [p.planFrom, today, p.checkrideOn])
   // eslint-disable-next-line react-hooks/exhaustive-deps -- clock re-runs these once a minute
   const c = useMemo(() => counts(BANKS, p, Date.now()), [p, clock])
   // eslint-disable-next-line react-hooks/exhaustive-deps -- clock re-runs these once a minute
-  const pz = useMemo(() => pace(BANKS, p, Date.now()), [p, clock])
+  const pz = useMemo(() => (studying && rdRef.current) ? pzRef.current : (pzRef.current = pace(BANKS, p, Date.now())), [p, clock, studying])
   // eslint-disable-next-line react-hooks/exhaustive-deps -- clock re-runs these once a minute
   const ds = useMemo(() => dayStats(p, Date.now()), [p, clock])
   const daysToRide = p.checkrideOn ? Math.round(dayNum(p.checkrideOn) - dayNum(today)) : null
@@ -154,7 +166,7 @@ export function CheckrideApp() {
     start('Today', nextSession(BANKS, p, now, { size, newCap: c.due + newLeft > 0 ? newLeft : 10, focus }))
   }
   function quizScope(scope: string, title: string) { start(title, nextSession(BANKS, p, now, { scope, size: 15 })) }
-  function quizTasks(tasks: string[], title: string) { start(title, nextSession(BANKS, p, now, { size: 15, newCap: 12, focus: tasks })) }
+  function quizTasks(tasks: string[], title: string) { start(title, nextSession(BANKS, p, now, { size: 15, newCap: 12, only: tasks, focus: tasks })) }
   const flaggedIds = Object.keys(p.checks).filter((k) => k.startsWith('flag:')).map((k) => k.slice(5))
   function startFlagged() { start('Flagged', questions.filter((q) => flaggedIds.includes(q.id)).slice(0, 40)) }
 
@@ -167,11 +179,14 @@ export function CheckrideApp() {
   const toggle = (key: string) => setChecks([key], !p.checks[key])
   /** A plan item's tick also ticks (or clears) the checklist items it stands for — one fact, one tick. */
   const toggleItem = (it: PlanItem, date: string) => {
-    const on = !itemDone(it, date, ctx)
-    setChecks([it.key, ...itemPapers(it)], on)
+    const papers = itemPapers(it)
+    if (!papers.length) { setChecks([it.key], !itemDone(it, date, ctx)); return }
+    // Ticking a deadline ticks its checklist items; unticking goes to the checklist, so items ticked one by one are never wiped.
+    if (!itemDone(it, date, ctx)) setChecks(papers, true)
+    else openPapers(papers)
   }
   const onLog = (code: string, rec: FlightRecord) => update((x) => ({ ...x, flights: { ...x.flights, [code]: [rec, ...(x.flights[code] ?? [])].slice(0, 50) } }))
-  const onDeleteLog = (code: string, at: number) => update((x) => ({ ...x, flights: { ...x.flights, [code]: (x.flights[code] ?? []).filter((r) => r.at !== at) } }))
+  const onDeleteLog = (code: string, index: number) => update((x) => ({ ...x, flights: { ...x.flights, [code]: (x.flights[code] ?? []).filter((_, i) => i !== index) } }))
   const onNote = (id: string, text: string) => update((x) => {
     const notes = { ...(x.notes ?? {}) }
     if (text.trim()) notes[id] = text.slice(0, 500)
@@ -194,7 +209,7 @@ export function CheckrideApp() {
   })
   const openPapers = (keys: string[]) => {
     setAnchor(keys.find((k) => !p.checks[k]) ?? keys[0] ?? null)
-    go('papers')
+    go('papers', true)
   }
   const logLesson = (title: string, tasks: string[], tick?: string) => { setLesson({ title, tasks, tick }); window.scrollTo({ top: 0 }) }
 
