@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 
 export const dynamic = 'force-dynamic'
-export const maxDuration = 30
+export const maxDuration = 60
 
 /**
  * Live satellite orbits for the map's Satellites layer.
@@ -22,6 +22,24 @@ interface Tle { name: string; l1: string; l2: string; group: string; norad: stri
 
 let cache: { at: number; sats: Tle[] } | null = null
 const TTL_MS = 6 * 3_600_000
+/** The CDN keeps serving the last good answer for a day while it refreshes —
+ *  CelesTrak can take 25+ s to answer (Dec 20: the layer read "feed 504"). */
+const CACHE_HDR = { 'Cache-Control': 'public, s-maxage=21600, stale-while-revalidate=86400' }
+
+/** Second source when CelesTrak is slow or down: SatNOGS DB (free, ~1,700
+ *  satellites, answers in ~1 s). Element sets in the same TLE lines. */
+async function satnogs(): Promise<{ name: string; l1: string; l2: string }[]> {
+  const r = await fetch('https://db.satnogs.org/api/tle/?format=json', { signal: AbortSignal.timeout(15_000), cache: 'no-store' })
+  if (!r.ok) throw new Error(`satnogs ${r.status}`)
+  const rows = (await r.json()) as { tle0?: string; tle1?: string; tle2?: string }[]
+  return rows
+    .filter((x) => x.tle1?.startsWith('1 ') && x.tle2?.startsWith('2 '))
+    .map((x) => ({ name: (x.tle0 ?? '').replace(/^0 /, '').trim(), l1: x.tle1!.trimEnd(), l2: x.tle2!.trimEnd() }))
+}
+const SATNOGS_GROUP = (name: string) =>
+  /ISS|ZARYA|TIANGONG|CSS|CREW|SOYUZ|PROGRESS/i.test(name) ? 'stations'
+  : /NOAA|GOES|METEOR|METOP|FENGYUN|HIMAWARI|DMSP|SUOMI|JPSS/i.test(name) ? 'weather'
+  : /NAVSTAR|GPS/i.test(name) ? 'gps' : 'bright'
 
 const GROUPS: { id: string; url: string; cap: number }[] = [
   { id: 'stations', url: 'https://celestrak.org/NORAD/elements/gp.php?GROUP=stations&FORMAT=tle', cap: 15 },
@@ -55,7 +73,7 @@ export async function GET(req: NextRequest) {
     }
     try {
       const r = await fetch('https://celestrak.org/NORAD/elements/gp.php?GROUP=active&FORMAT=tle', {
-        signal: AbortSignal.timeout(25_000), cache: 'no-store',
+        signal: AbortSignal.timeout(30_000), cache: 'no-store',
       })
       if (!r.ok) throw new Error(`active ${r.status}`)
       const lines = (await r.text()).split('\n').map((l) => l.trimEnd()).filter(Boolean)
@@ -68,34 +86,55 @@ export async function GET(req: NextRequest) {
       }
       if (!sats.length) throw new Error('active catalog empty')
       fullCache = { at: Date.now(), sats }
-      return NextResponse.json({ sats }, { headers: { 'Cache-Control': 'public, s-maxage=21600' } })
+      return NextResponse.json({ sats }, { headers: CACHE_HDR })
     } catch (e) {
       if (fullCache) return NextResponse.json({ sats: fullCache.sats })
+      try {
+        const sats = (await satnogs()).map(({ l1, l2 }) => ({ l1, l2 }))
+        if (sats.length) return NextResponse.json({ sats }, { headers: { 'Cache-Control': 'public, s-maxage=1800' } })
+      } catch { /* both down */ }
       return NextResponse.json({ error: e instanceof Error ? e.message : 'CelesTrak unreachable' }, { status: 503 })
     }
   }
   if (cache && Date.now() - cache.at < TTL_MS) {
-    return NextResponse.json({ sats: cache.sats }, { headers: { 'Cache-Control': 'public, s-maxage=21600' } })
+    return NextResponse.json({ sats: cache.sats }, { headers: CACHE_HDR })
   }
   const sats: Tle[] = []
   const seen = new Set<string>()
-  for (const g of GROUPS) {
+  // All groups at once (one after another was 4 × CelesTrak's slow answer,
+  // past the function limit → 504).
+  const texts = await Promise.all(GROUPS.map(async (g) => {
     try {
-      const r = await fetch(g.url, { signal: AbortSignal.timeout(12_000), cache: 'no-store' })
-      if (!r.ok) continue
-      for (const s of parseTle(await r.text(), g.id, g.cap)) {
-        // The bright list overlaps stations/weather — first group wins.
-        const key = s.l2.slice(2, 7)
-        if (seen.has(key)) continue
-        seen.add(key)
-        sats.push(s)
-      }
-    } catch { /* group down — serve the rest */ }
-  }
+      const r = await fetch(g.url, { signal: AbortSignal.timeout(25_000), cache: 'no-store' })
+      return r.ok ? await r.text() : ''
+    } catch { return '' /* group down — serve the rest */ }
+  }))
+  GROUPS.forEach((g, i) => {
+    for (const s of parseTle(texts[i], g.id, g.cap)) {
+      // The bright list overlaps stations/weather — first group wins.
+      const key = s.l2.slice(2, 7)
+      if (seen.has(key)) continue
+      seen.add(key)
+      sats.push(s)
+    }
+  })
   if (!sats.length) {
     if (cache) return NextResponse.json({ sats: cache.sats })
-    return NextResponse.json({ error: 'CelesTrak unreachable' }, { status: 503 })
+    try {
+      const caps: Record<string, number> = Object.fromEntries(GROUPS.map((g) => [g.id, g.cap]))
+      const n: Record<string, number> = {}
+      for (const x of await satnogs()) {
+        const group = SATNOGS_GROUP(x.name)
+        const norad = x.l1.slice(2, 7).trim()
+        if (seen.has(norad) || (n[group] ?? 0) >= caps[group]) continue
+        seen.add(norad); n[group] = (n[group] ?? 0) + 1
+        sats.push({ ...x, group, norad })
+      }
+    } catch { /* both down */ }
+    if (!sats.length) return NextResponse.json({ error: 'CelesTrak unreachable' }, { status: 503 })
+    // A fallback answer is cached briefly so CelesTrak's full set comes back soon.
+    return NextResponse.json({ sats }, { headers: { 'Cache-Control': 'public, s-maxage=1800' } })
   }
   cache = { at: Date.now(), sats }
-  return NextResponse.json({ sats }, { headers: { 'Cache-Control': 'public, s-maxage=21600' } })
+  return NextResponse.json({ sats }, { headers: CACHE_HDR })
 }
